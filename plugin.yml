@@ -1,8 +1,9 @@
 ---
 name: refAddonsManager
 main: ref\api\addonsmanager\Main
-version: 1.2.0
-api: [ 4.0.0 ]
+version: 2.0.0
+src-namespace-prefix: ref\api\addonsmanager
+api: [ 5.51.0 ]
 authors: [ ref-team, PresentKim ]
 description: A simple add-ons manager (resource pack and behavior pack at once)
 ...

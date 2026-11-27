@@ -26,7 +26,7 @@ declare(strict_types=1);
 
 namespace ref\api\addonsmanager;
 
-use kim\present\traits\removeplugindatadir\RemovePluginDataDirTrait;
+use kim\present\removeplugindatafolder\PluginDataFolderEraser;
 use pocketmine\event\Listener;
 use pocketmine\event\server\DataPacketReceiveEvent;
 use pocketmine\event\server\DataPacketSendEvent;
@@ -38,6 +38,7 @@ use pocketmine\network\mcpe\protocol\ResourcePacksInfoPacket;
 use pocketmine\network\mcpe\protocol\ResourcePackStackPacket;
 use pocketmine\network\mcpe\protocol\StartGamePacket;
 use pocketmine\network\mcpe\protocol\types\Experiments;
+use pocketmine\network\mcpe\protocol\types\ResourcePackClientResponseStatus;
 use pocketmine\plugin\PluginBase;
 use ref\api\addonsmanager\addons\Addons;
 
@@ -47,8 +48,6 @@ use function strpos;
 use function substr;
 
 final class Main extends PluginBase implements Listener{
-    use RemovePluginDataDirTrait;
-
     public const MAX_CHUNK_SIZE = 128 * 1024; //128KB
     public const OVERRIDDEN_EXPERIMENTS = [
         "scripting" => true, // Additional Modding Capabilities
@@ -62,10 +61,11 @@ final class Main extends PluginBase implements Listener{
 
     protected function onLoad() : void{
         $this->addonsManager = AddonsManager::getInstance();
-        $this->removePluginDataDir();
+        PluginDataFolderEraser::erase($this);
     }
 
     protected function onEnable() : void{
+        PluginDataFolderEraser::erase($this);
         $this->getServer()->getPluginManager()->registerEvents($this, $this);
     }
 
@@ -76,25 +76,32 @@ final class Main extends PluginBase implements Listener{
                 foreach($this->addonsManager->getResourcePackInfoEntries() as $entry){
                     $packet->resourcePackEntries[] = $entry;
                 }
+                // Behavior packs are listed together with the resource packs since Bedrock 1.21.100
                 foreach($this->addonsManager->getBehaviorPackInfoEntries() as $entry){
-                    $packet->behaviorPackEntries[] = $entry;
+                    $packet->resourcePackEntries[] = $entry;
+                    $packet->hasAddons = true;
+                    $packet->hasScripts = $packet->hasScripts || $entry->hasScripts();
                 }
             }elseif($packet instanceof ResourcePackStackPacket){
                 foreach($this->addonsManager->getResourcePackStackEntries() as $entry){
                     $packet->resourcePackStack[] = $entry;
                 }
                 foreach($this->addonsManager->getBehaviorPackStackEntries() as $entry){
-                    $packet->behaviorPackStack[] = $entry;
+                    $packet->resourcePackStack[] = $entry;
                 }
+                $packet->experiments = self::overrideExperiments($packet->experiments);
             }elseif($packet instanceof StartGamePacket){
-                $experiments = $packet->levelSettings->experiments;
-                $experimentsArray = $experiments->getExperiments();
-                foreach(Main::OVERRIDDEN_EXPERIMENTS as $experiment => $enabled){
-                    $experimentsArray[$experiment] = $enabled;
-                }
-                $packet->levelSettings->experiments = new Experiments($experimentsArray, $experiments->hasPreviouslyUsedExperiments());
+                $packet->levelSettings->experiments = self::overrideExperiments($packet->levelSettings->experiments);
             }
         }
+    }
+
+    /** @internal */
+    public static function overrideExperiments(Experiments $experiments) : Experiments{
+        return new Experiments(
+            self::OVERRIDDEN_EXPERIMENTS + $experiments->getExperiments(),
+            $experiments->hasPreviouslyUsedExperiments()
+        );
     }
 
     /** @priority LOWEST */
@@ -102,7 +109,7 @@ final class Main extends PluginBase implements Listener{
         $packet = $event->getPacket();
         if(
             $packet instanceof ResourcePackClientResponsePacket &&
-            $packet->status === ResourcePackClientResponsePacket::STATUS_SEND_PACKS
+            $packet->status === ResourcePackClientResponseStatus::SEND_PACKS
         ){
             $session = $event->getOrigin();
             /** @var string[] */

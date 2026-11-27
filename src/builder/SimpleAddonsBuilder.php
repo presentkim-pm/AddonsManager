@@ -48,14 +48,14 @@ final class SimpleAddonsBuilder{
 
     /** @param array{int, int, int} $version */
     public function __construct(
-        private int $type,
+        private ResourcePackType $type,
         private string $name,
         private string $description = "",
         private string $uuid = "",
         private array $version = [1, 0, 0]
     ){
         if($type !== ResourcePackType::RESOURCES && $type !== ResourcePackType::BEHAVIORS){
-            throw new ResourcePackException("Module type must be 'RESOURCES' or 'BEHAVIORS', '$type' given.");
+            throw new ResourcePackException("Module type must be 'RESOURCES' or 'BEHAVIORS', '{$type->name}' given.");
         }
     }
 

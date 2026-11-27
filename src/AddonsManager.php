@@ -27,12 +27,14 @@ declare(strict_types=1);
 namespace ref\api\addonsmanager;
 
 use InvalidArgumentException;
-use pocketmine\network\mcpe\protocol\types\resourcepacks\BehaviorPackInfoEntry;
+use Logger;
 use pocketmine\network\mcpe\protocol\types\resourcepacks\ResourcePackInfoEntry;
 use pocketmine\network\mcpe\protocol\types\resourcepacks\ResourcePackStackEntry;
 use pocketmine\network\mcpe\protocol\types\resourcepacks\ResourcePackType;
+use pocketmine\resourcepacks\ResourcePackException;
 use pocketmine\Server;
 use pocketmine\utils\SingletonTrait;
+use Ramsey\Uuid\Uuid;
 use ref\api\addonsmanager\addons\Addons;
 use ref\api\addonsmanager\addons\FolderAddons;
 use ref\api\addonsmanager\addons\ZippedAddons;
@@ -58,7 +60,7 @@ final class AddonsManager{
 
     /** @var ResourcePackInfoEntry[] */
     private array $resourcePackInfoEntries = [];
-    /** @var BehaviorPackInfoEntry[] */
+    /** @var ResourcePackInfoEntry[] */
     private array $behaviorPackInfoEntries = [];
 
     /** @var ResourcePackStackEntry[] */
@@ -76,17 +78,26 @@ final class AddonsManager{
             mkdir($addonsPath, 0777, true);
         }
 
-        foreach(array_diff(scandir($addonsPath), [".", ".."]) as $innerPath){
+        foreach(array_diff(scandir($addonsPath) ?: [], [".", ".."]) as $innerPath){
             $realPath = $addonsPath . $innerPath;
             if(is_dir($realPath)){
                 if(file_exists("$realPath/" . Addons::MANIFEST_FILE)){
-                    $this->register(new FolderAddons($realPath));
+                    $this->tryRegister($logger, fn() => new FolderAddons($realPath), $innerPath);
                 }
             }elseif(preg_match("/^(.+)\.(zip|mcpack)$/i", $realPath)){
-                $this->register(new ZippedAddons($realPath));
+                $this->tryRegister($logger, fn() => new ZippedAddons($realPath), $innerPath);
             }
         }
         $logger->debug("Successfully loaded " . (count($this->resourcePacks) + count($this->behaviorPacks)) . " addons");
+    }
+
+    /** @param \Closure() : Addons $factory */
+    private function tryRegister(Logger $logger, \Closure $factory, string $name) : void{
+        try{
+            $this->register($factory());
+        }catch(ResourcePackException $e){
+            $logger->warning("Failed to load addons $name: " . $e->getMessage());
+        }
     }
 
     /** @return $this */
@@ -95,11 +106,12 @@ final class AddonsManager{
         $version = $addons->getVersion();
         if($addons->getType() === ResourcePackType::RESOURCES){
             $this->resourcePacks[$id] = $addons;
-            $this->resourcePackInfoEntries[$id] = new ResourcePackInfoEntry($id, $version, $addons->getSize());
+            $this->resourcePackInfoEntries[$id] = new ResourcePackInfoEntry(Uuid::fromString($id), $version, $addons->getSize(), "", "", $id, $addons->hasScripts());
             $this->resourcePackStackEntries[$id] = new ResourcePackStackEntry($id, $version, "");
         }elseif($addons->getType() === ResourcePackType::BEHAVIORS){
+            // Bedrock 1.21.100+ sends behavior packs in the same lists as resource packs, flagged as addon packs
             $this->behaviorPacks[$id] = $addons;
-            $this->behaviorPackInfoEntries[$id] = new BehaviorPackInfoEntry($id, $version, $addons->getSize());
+            $this->behaviorPackInfoEntries[$id] = new ResourcePackInfoEntry(Uuid::fromString($id), $version, $addons->getSize(), "", "", $id, $addons->hasScripts(), true);
             $this->behaviorPackStackEntries[$id] = new ResourcePackStackEntry($id, $version, "");
         }else{
             throw new InvalidArgumentException("Invalid Addons type");
@@ -107,7 +119,7 @@ final class AddonsManager{
         return $this;
     }
 
-    /** Remove the resource pack or behavior pack matching the specified UUID string, or null if the ID was not recognized. */
+    /** Remove the resource pack or behavior pack matching the specified UUID string. */
     public function unregister(string $id) : self{
         $id = strtolower($id);
         unset(

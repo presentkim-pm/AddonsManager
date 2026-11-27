@@ -59,13 +59,15 @@ class Addons{
     private const MEANINGLESS_UUID_REGEX = "/^[0\-]*$/";
     private const TYPE_MAP = [
         "resources" => ResourcePackType::RESOURCES,
-        "data" => ResourcePackType::BEHAVIORS
+        "data" => ResourcePackType::BEHAVIORS,
+        "script" => ResourcePackType::BEHAVIORS
     ];
 
     public const MANIFEST_FILE = "manifest.json";
 
     protected Manifest $manifest;
-    protected int $type = ResourcePackType::INVALID;
+    protected ResourcePackType $type = ResourcePackType::INVALID;
+    protected bool $hasScripts = false;
 
     /** @var array<string, string> innerPath => fileContents */
     protected array $files = [];
@@ -90,10 +92,15 @@ class Addons{
         }
 
         $tempPath = tempnam(sys_get_temp_dir(), 'pm$');
+        if($tempPath === false){
+            throw new ResourcePackException("Failed to create a temporary file for the addons archive");
+        }
         $fullContents = "";
 
         $archive = new ZipArchive();
-        $archive->open($tempPath, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+        if(($openResult = $archive->open($tempPath, ZipArchive::CREATE | ZipArchive::OVERWRITE)) !== true){
+            throw new ResourcePackException("Encountered ZipArchive error code $openResult while trying to create the addons archive");
+        }
         foreach($files as $innerPath => $contents){
             if(str_ends_with($innerPath, ".json")){
                 try{
@@ -103,14 +110,17 @@ class Addons{
             }
             $this->files[$innerPath] = $contents;
             $archive->addFromString($innerPath, $contents);
-            $archive->setCompressionName($innerPath, ZipArchive::CM_DEFLATE64);
+            $archive->setCompressionName($innerPath, ZipArchive::CM_DEFLATE);
             $archive->setMtimeName($innerPath, 0);
 
             $fullContents .= $contents;
         }
 
         if(preg_match(self::MEANINGLESS_UUID_REGEX, $this->manifest->header->uuid) === 1){
-            $this->manifest->header->uuid = Uuid::fromString(md5($fullContents))->toString();
+            $this->manifest->header->uuid = self::hashToUuid(md5($fullContents));
+        }
+        if(!Uuid::isValid($this->manifest->header->uuid)){
+            throw new ResourcePackException("Invalid UUID in the addons header: " . $this->manifest->header->uuid);
         }
         if(!isset($this->manifest->modules) || !is_array($this->manifest->modules) || count($this->manifest->modules) === 0){
             throw new ResourcePackException("Addons must have at least one module. (addons uuid: {$this->manifest->header->uuid})");
@@ -118,26 +128,33 @@ class Addons{
         foreach($this->manifest->modules as $key => $module){
             $type = self::TYPE_MAP[$module->type] ?? ResourcePackType::INVALID;
             if($type === ResourcePackType::INVALID){
-                throw new ResourcePackException("Module type must be 'resource' and 'data', '$module->type' given. (module uuid: $module->uuid)");
+                throw new ResourcePackException("Module type must be 'resources', 'data' or 'script', '$module->type' given. (module uuid: $module->uuid)");
+            }
+            if($module->type === "script"){
+                $this->hasScripts = true;
             }
             if($this->type !== ResourcePackType::INVALID && $this->type !== $type){
                 throw new ResourcePackException("Multiple types of modules cannot exist in one add-on. (module uuid: $module->uuid)");
             }
             $this->type = $type;
             if(preg_match(self::MEANINGLESS_UUID_REGEX, $module->uuid) === 1){
-                $module->uuid = UUID::fromString(md5($fullContents . $key))->toString();
+                $module->uuid = self::hashToUuid(md5($fullContents . $key));
             }
         }
         $manifestContents = json_encode($this->manifest, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         $this->files[self::MANIFEST_FILE] = $manifestContents;
         $archive->addFromString(self::MANIFEST_FILE, $manifestContents);
-        $archive->setCompressionName(self::MANIFEST_FILE, ZipArchive::CM_DEFLATE64);
+        $archive->setCompressionName(self::MANIFEST_FILE, ZipArchive::CM_DEFLATE);
         $archive->setMtimeName(self::MANIFEST_FILE, 0);
         $archive->close();
 
-        $this->contents = file_get_contents($tempPath);
-        $this->sha256 = hash("sha256", $this->contents, true);
+        $contents = file_get_contents($tempPath);
         unlink($tempPath);
+        if($contents === false){
+            throw new ResourcePackException("Failed to read the addons archive");
+        }
+        $this->contents = $contents;
+        $this->sha256 = hash("sha256", $this->contents, true);
     }
 
     /**
@@ -145,8 +162,13 @@ class Addons{
      *
      * @see ResourcePackType
      */
-    public function getType() : int{
+    public function getType() : ResourcePackType{
         return $this->type;
+    }
+
+    /** Returns whether the addons has a script module */
+    public function hasScripts() : bool{
+        return $this->hasScripts;
     }
 
     /** Returns the Manifest object of the addons. */
@@ -166,7 +188,7 @@ class Addons{
 
     /** Returns the size of the addons on disk in bytes. */
     public function getSize() : int{
-        return strlen($this->contents) + 1;
+        return strlen($this->contents);
     }
 
     /** Returns a version number for the addons in the format major.minor.patch */
@@ -206,10 +228,12 @@ class Addons{
         return $this->files[$innerPath] ?? null;
     }
 
+    /** Formats the 32 hex digits of a hash as the 8-4-4-4-12 UUID string */
+    private static function hashToUuid(string $hexHash) : string{
+        return substr($hexHash, 0, 8) . "-" . substr($hexHash, 8, 4) . "-" . substr($hexHash, 12, 4) . "-" . substr($hexHash, 16, 4) . "-" . substr($hexHash, 20, 12);
+    }
+
     /**
-     * @param string $manifestFile
-     *
-     * @return Manifest
      * @throws JsonMapperException
      */
     public static function parseManifestFile(string $manifestFile) : Manifest{

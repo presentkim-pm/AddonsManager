@@ -26,24 +26,30 @@ declare(strict_types=1);
 
 namespace ref\api\addonsmanager\addons;
 
-use pocketmine\plugin\PluginBase;
 use pocketmine\resourcepacks\ResourcePackException;
-use Webmozart\PathUtil\Path;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use SplFileInfo;
+use Symfony\Component\Filesystem\Path;
 
+use function file_exists;
 use function file_get_contents;
-use function str_starts_with;
+use function is_dir;
 
-class PluginAddons extends Addons{
+class FolderAddons extends Addons{
     /** @throws ResourcePackException */
-    public function __construct(PluginBase $plugin, string $innerDir){
-        $baseDir = Path::canonicalize($innerDir) . "/";
-        $files = [];
+    public function __construct(string $dir){
+        $baseDir = Path::canonicalize($dir) . "/";
+        if(!file_exists($baseDir) || !is_dir($baseDir)){
+            throw new ResourcePackException("$baseDir is invalid path or not directory");
+        }
 
-        foreach($plugin->getResources() as $key => $fileInfo){
-            $path = Path::canonicalize($key);
-            if(str_starts_with($path, $baseDir)){
+        $files = [];
+        /** @var SplFileInfo $fileInfo */
+        foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($baseDir)) as $fileInfo){
+            if($fileInfo->isFile()){
                 $realPath = $fileInfo->getPathname();
-                $innerPath = Path::makeRelative($path, $baseDir);
+                $innerPath = Path::makeRelative($realPath, $baseDir);
 
                 $contents = file_get_contents($realPath);
                 if($contents === false){
