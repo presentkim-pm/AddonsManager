@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.1 (2026-11-27)
+
+### Changed
+- The plugin name is now `AddonsManager` instead of `refAddonsManager`. The data folder moves with it, so rename
+  `plugin_data/refAddonsManager` to `plugin_data/AddonsManager` to keep existing settings, and update any `depend` / `softdepend` entries.
+
 ## 2.0.0 (2026-11-27)
 
 The version for PocketMine-MP API 4 is kept on the

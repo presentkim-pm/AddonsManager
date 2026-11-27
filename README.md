@@ -48,7 +48,7 @@
     which uses BedrockProtocol 64 (Bedrock `1.26.60`).
   - PHP `8.4` or higher with `ext-zip`.
 - **Installation**
-  - Download the `refAddonsManager` phar from [GitHub Releases][releases-url] and place it into your server's `plugins` directory.
+  - Download the `AddonsManager` phar from [GitHub Releases][releases-url] and place it into your server's `plugins` directory.
   - Put your add-ons into the `addons/` folder in the server's root directory (created on first start) and restart.
 - **Old versions**
   - The version for PocketMine-MP API 4 is kept on the
@@ -81,7 +81,7 @@ $manager->register(
 );
 ```
 
-Register before the players join. Add `depend: [ refAddonsManager ]` to your `plugin.yml`.
+Register before the players join. Add `depend: [ AddonsManager ]` to your `plugin.yml`.
 
 ---
 
