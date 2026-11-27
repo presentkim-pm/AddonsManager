@@ -1,0 +1,112 @@
+<!-- PROJECT BADGES -->
+<div align="center">
+
+![Version][version-badge]
+[![Stars][stars-badge]][stars-url]
+[![License][license-badge]][license-url]
+
+</div>
+
+
+<!-- PROJECT LOGO -->
+<br />
+<div align="center">
+  <h3>AddonsManager</h3>
+  <p align="center">
+    A simple add-ons manager (resource pack and behavior pack at once) for axolotl-pm/PocketMine-MP.
+
+[Report a bug][issues-url] · [Request a feature][issues-url]
+
+  </p>
+</div>
+
+
+<!-- ABOUT THE PROJECT -->
+
+### Overview
+
+- **What it does**
+  - Loads every add-on in the `addons/` folder of your server (a folder with a `manifest.json`, a `.zip` or a `.mcpack`)
+    and sends it to the players that join: resource packs **and** behavior packs.
+  - Turns on the experimental toggles that add-ons usually need (`scripting`, `gametest`, `data_driven_items`,
+    `upcoming_creator_features`, `experimental_molang_features`).
+  - Exposes an API for other plugins to register their own add-ons.
+- **Details**
+  - `manifest.json` files may contain comments and trailing commas.
+  - A missing pack UUID (all zeros) is generated from the contents of the pack.
+  - An add-on that fails to load is logged and skipped instead of stopping the plugin.
+  - The server's own `resource_packs/` folder and `ResourcePackManager` are not touched; use
+    [presentkim/resourcepack-register](https://github.com/presentkim-pm/resourcepack-register) if you only need
+    plain resource packs and no behavior packs.
+
+---
+
+### Installation & Requirements
+
+- **Server**
+  - [axolotl-pm/PocketMine-MP](https://github.com/axolotl-pm/PocketMine-MP) `5.51` or higher (`plugin.yml` `api: [5.51.0]`),
+    which uses BedrockProtocol 64 (Bedrock `1.26.60`).
+  - PHP `8.4` or higher with `ext-zip`.
+- **Installation**
+  - Download the `refAddonsManager` phar from [GitHub Releases][releases-url] and place it into your server's `plugins` directory.
+  - Put your add-ons into the `addons/` folder in the server's root directory (created on first start) and restart.
+- **Old versions**
+  - The version for PocketMine-MP API 4 is kept on the
+    [`legacy/pmmp-5.44`](https://github.com/presentkim-pm/addonsmanager/tree/legacy/pmmp-5.44) branch.
+- **Development**
+  - `composer install` then `composer test` runs the PHPUnit tests.
+
+---
+
+### Usage for plugins
+
+```php
+use pocketmine\network\mcpe\protocol\types\resourcepacks\ResourcePackType;
+use ref\api\addonsmanager\addons\FolderAddons;
+use ref\api\addonsmanager\addons\PluginAddons;
+use ref\api\addonsmanager\AddonsManager;
+use ref\api\addonsmanager\builder\SimpleAddonsBuilder;
+
+$manager = AddonsManager::getInstance();
+
+// A folder, or a pack inside your plugin's resources/
+$manager->register(new FolderAddons("/path/to/pack"));
+$manager->register(new PluginAddons($this, "pack"));
+
+// Built by code
+$manager->register(
+    (new SimpleAddonsBuilder(ResourcePackType::RESOURCES, "My pack", "A pack made by code"))
+        ->json("textures/item_texture.json", [...])
+        ->build()
+);
+```
+
+Register before the players join. Add `depend: [ refAddonsManager ]` to your `plugin.yml`.
+
+---
+
+### Commands & Permissions
+
+None.
+
+---
+
+### License
+
+Distributed under the **LGPL 3.0 License**. See [LICENSE][license-url] for more information.
+
+
+<!-- MARKDOWN LINKS & IMAGES -->
+[version-badge]: https://img.shields.io/github/v/release/presentkim-pm/addonsmanager?style=for-the-badge
+
+[stars-badge]: https://img.shields.io/github/stars/presentkim-pm/addonsmanager.svg?style=for-the-badge
+
+[license-badge]: https://img.shields.io/github/license/presentkim-pm/addonsmanager.svg?style=for-the-badge
+
+[stars-url]: https://github.com/presentkim-pm/addonsmanager/stargazers
+
+[releases-url]: https://github.com/presentkim-pm/addonsmanager/releases
+
+[issues-url]: https://github.com/presentkim-pm/addonsmanager/issues
+
+[license-url]: https://github.com/presentkim-pm/addonsmanager/blob/main/LICENSE
