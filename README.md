@@ -92,14 +92,20 @@ already has a resource pack with the same UUID.
 
 ### Commands & Permissions
 
-| Command          | Description                                                                 | Permission              |
-|------------------|-----------------------------------------------------------------------------|-------------------------|
-| `/addons list`   | Lists the loaded add-ons (type, version, size, UUID, registered by a plugin) | `addonsmanager.command` |
-| `/addons reload` | Loads the `addons/` folder again without restarting the server               | `addonsmanager.command` |
+| Command          | Description                                                                                  | Permission                      |
+|------------------|----------------------------------------------------------------------------------------------|---------------------------------|
+| `/addons list`   | Lists the loaded add-ons. A player gets a form (select an add-on for its details), the console gets text | `addonsmanager.command.list`    |
+| `/addons reload` | Loads the `addons/` folder again without restarting the server                               | `addonsmanager.command.reload`  |
 
-- `addonsmanager.command` is given to operators by default.
+- `addonsmanager.command` (operators by default) includes both. The command is autocompleted in the clients
+  ([presentkim/libcommand](https://github.com/presentkim-pm/libcommand)); the short forms `l` and `r` work too.
+- The form shows each add-on's name, version and source (the `addons/` folder or a plugin). Its details page shows the UUID,
+  type (resource or behavior), version, size, source and dependencies, and a button lists the files that failed to load
+  with the reason.
 - `/addons reload` only replaces the add-ons loaded from the `addons/` folder; add-ons registered by plugins are kept.
-  Players that are already connected need to rejoin to receive the changes.
+  Players that are already connected need to rejoin to receive the changes, so every online player with
+  `addonsmanager.command` gets a title and an action bar notice about it.
+- Messages are translated per player (`resources/locale/eng.ini`, `kor.ini`, [presentkim/libmultilingual](https://github.com/presentkim-pm/libmultilingual)).
 
 ---
 

@@ -1,5 +1,26 @@
 # Changelog
 
+## 2.3.0 (2026-12-02)
+
+(Includes the changes of 2.2.0, which was prepared but not tagged.)
+
+### ✨ Features
+- `/addons` is built with [libcommand](https://github.com/presentkim-pm/libcommand): `list` and `reload` are
+  autocompleted in the clients. The name, the aliases `l` / `r` and the permission `addonsmanager.command` are kept
+  (`addonsmanager.command.list` and `addonsmanager.command.reload` are children of it).
+- Every message is translated per player (English and Korean, `resources/locale/`), including the description of the
+  command.
+- `/addons list` opens a form for a player: select an add-on to see its UUID, type, version, size, source and
+  dependencies. A button lists the files of the `addons/` folder that failed to load, with the reason. The console keeps the
+  text output.
+- `/addons reload` shows a title and an action bar notice to every online player with the command permission, telling that
+  the players already connected must rejoin to see the changes. The sender hears a success or error sound.
+- `AddonsManager::getLoadErrors()` returns why the files of the `addons/` folder failed to load.
+
+### 🐛 Fixes
+- An add-on of the `addons/` folder that cannot be registered (for example its UUID is used by a resource pack of the
+  server) is reported as a failed file instead of stopping the load.
+
 ## 2.2.0 (2026-12-02)
 
 ### 🔧 Changes
