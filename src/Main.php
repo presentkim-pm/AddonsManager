@@ -26,6 +26,8 @@ declare(strict_types=1);
 
 namespace ref\api\addonsmanager;
 
+use kim\present\lib\command\completion\CompletionRegistry;
+use kim\present\libmultilingual\traits\MultilingualPluginTrait;
 use kim\present\register\resourcepack\ExperimentFlags;
 use kim\present\removeplugindatafolder\PluginDataFolderEraser;
 use pocketmine\plugin\PluginBase;
@@ -33,6 +35,8 @@ use pocketmine\plugin\PluginBase;
 use function array_keys;
 
 final class Main extends PluginBase{
+    use MultilingualPluginTrait;
+
     /** Experiments that add-ons usually need, turned on for every player */
     public const OVERRIDDEN_EXPERIMENTS = [
         "scripting" => true, // Additional Modding Capabilities
@@ -55,7 +59,8 @@ final class Main extends PluginBase{
         // which also removes them again when this plugin is disabled
         $this->addonsManager->attach($this);
         ExperimentFlags::enable($this, ...array_keys(self::OVERRIDDEN_EXPERIMENTS));
-        $this->getServer()->getCommandMap()->register($this->getName(), new AddonsCommand($this, $this->addonsManager));
+        CompletionRegistry::getInstance()->activate($this);
+        $this->getServer()->getCommandMap()->register($this->getName(), AddonsCommand::create($this, $this->addonsManager));
     }
 
     protected function onDisable() : void{
