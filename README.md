@@ -49,7 +49,8 @@
   - PHP `8.4` or higher with `ext-zip`.
 - **Installation**
   - Download the `AddonsManager` phar from [GitHub Releases][releases-url] and place it into your server's `plugins` directory.
-  - Put your add-ons into the `addons/` folder in the server's root directory (created on first start) and restart.
+  - Put your add-ons into the `addons/` folder in the server's root directory (created on first start), then restart
+    or run `/addons reload`.
 - **Old versions**
   - The version for PocketMine-MP API 4 is kept on the
     [`legacy/pmmp-5.44`](https://github.com/presentkim-pm/addonsmanager/tree/legacy/pmmp-5.44) branch.
@@ -87,7 +88,14 @@ Register before the players join. Add `depend: [ AddonsManager ]` to your `plugi
 
 ### Commands & Permissions
 
-None.
+| Command          | Description                                                                 | Permission              |
+|------------------|-----------------------------------------------------------------------------|-------------------------|
+| `/addons list`   | Lists the loaded add-ons (type, version, size, UUID, registered by a plugin) | `addonsmanager.command` |
+| `/addons reload` | Loads the `addons/` folder again without restarting the server               | `addonsmanager.command` |
+
+- `addonsmanager.command` is given to operators by default.
+- `/addons reload` only replaces the add-ons loaded from the `addons/` folder; add-ons registered by plugins are kept.
+  Players that are already connected need to rejoin to receive the changes.
 
 ---
 
