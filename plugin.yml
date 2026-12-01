@@ -6,4 +6,8 @@ src-namespace-prefix: ref\api\addonsmanager
 api: [ 5.51.0 ]
 authors: [ ref-team, PresentKim ]
 description: A simple add-ons manager (resource pack and behavior pack at once)
+permissions:
+  addonsmanager.command:
+    description: Allows to use the /addons command (list and reload the add-ons)
+    default: op
 ...

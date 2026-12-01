@@ -67,6 +67,7 @@ final class Main extends PluginBase implements Listener{
     protected function onEnable() : void{
         PluginDataFolderEraser::erase($this);
         $this->getServer()->getPluginManager()->registerEvents($this, $this);
+        $this->getServer()->getCommandMap()->register($this->getName(), new AddonsCommand($this, $this->addonsManager));
     }
 
     /** @priority LOWEST */
