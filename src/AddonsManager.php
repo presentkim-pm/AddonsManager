@@ -27,7 +27,6 @@ declare(strict_types=1);
 namespace ref\api\addonsmanager;
 
 use InvalidArgumentException;
-use Logger;
 use pocketmine\network\mcpe\protocol\types\resourcepacks\ResourcePackInfoEntry;
 use pocketmine\network\mcpe\protocol\types\resourcepacks\ResourcePackStackEntry;
 use pocketmine\network\mcpe\protocol\types\resourcepacks\ResourcePackType;
@@ -68,36 +67,72 @@ final class AddonsManager{
     /** @var ResourcePackStackEntry[] */
     private array $behaviorPackStackEntries = [];
 
-    public function __construct(){
-        $server = Server::getInstance();
-        $logger = $server->getLogger();
+    /** @var array<string, Addons> add-ons loaded from the server's addons folder, by lowercase UUID */
+    private array $folderAddons = [];
 
+    public function __construct(){
+        $logger = Server::getInstance()->getLogger();
         $logger->info("Loading addons...");
-        $addonsPath = $server->getDataPath() . "addons/";
+        $failed = $this->loadFolder();
+        $logger->debug("Successfully loaded " . count($this->folderAddons) . " addons" . (count($failed) > 0 ? ", " . count($failed) . " failed" : ""));
+    }
+
+    /** Returns the path of the server's addons folder */
+    public function getFolderPath() : string{
+        return Server::getInstance()->getDataPath() . "addons/";
+    }
+
+    /**
+     * Loads the server's addons folder again, replacing the add-ons previously loaded from it.
+     * Add-ons registered by plugins are kept. Players that are already connected need to rejoin to receive the changes.
+     *
+     * @return string[] names of the files or folders that failed to load
+     */
+    public function reload() : array{
+        foreach($this->folderAddons as $id => $addons){
+            if($this->get($id) === $addons){
+                $this->unregister($id);
+            }
+        }
+        $this->folderAddons = [];
+        return $this->loadFolder();
+    }
+
+    /** Returns whether the add-on was loaded from the server's addons folder */
+    public function isFromFolder(Addons $addons) : bool{
+        return ($this->folderAddons[strtolower($addons->getUuid())] ?? null) === $addons;
+    }
+
+    /** @return string[] names of the files or folders that failed to load */
+    private function loadFolder() : array{
+        $logger = Server::getInstance()->getLogger();
+        $addonsPath = $this->getFolderPath();
         if(!file_exists($addonsPath)){
             mkdir($addonsPath, 0777, true);
         }
 
+        $failed = [];
         foreach(array_diff(scandir($addonsPath) ?: [], [".", ".."]) as $innerPath){
             $realPath = $addonsPath . $innerPath;
-            if(is_dir($realPath)){
-                if(file_exists("$realPath/" . Addons::MANIFEST_FILE)){
-                    $this->tryRegister($logger, fn() => new FolderAddons($realPath), $innerPath);
+            try{
+                if(is_dir($realPath)){
+                    if(!file_exists("$realPath/" . Addons::MANIFEST_FILE)){
+                        continue;
+                    }
+                    $addons = new FolderAddons($realPath);
+                }elseif(preg_match("/^(.+)\.(zip|mcpack)$/i", $realPath)){
+                    $addons = new ZippedAddons($realPath);
+                }else{
+                    continue;
                 }
-            }elseif(preg_match("/^(.+)\.(zip|mcpack)$/i", $realPath)){
-                $this->tryRegister($logger, fn() => new ZippedAddons($realPath), $innerPath);
+                $this->register($addons);
+                $this->folderAddons[strtolower($addons->getUuid())] = $addons;
+            }catch(ResourcePackException $e){
+                $logger->warning("Failed to load addons $innerPath: " . $e->getMessage());
+                $failed[] = $innerPath;
             }
         }
-        $logger->debug("Successfully loaded " . (count($this->resourcePacks) + count($this->behaviorPacks)) . " addons");
-    }
-
-    /** @param \Closure() : Addons $factory */
-    private function tryRegister(Logger $logger, \Closure $factory, string $name) : void{
-        try{
-            $this->register($factory());
-        }catch(ResourcePackException $e){
-            $logger->warning("Failed to load addons $name: " . $e->getMessage());
-        }
+        return $failed;
     }
 
     /** @return $this */
