@@ -35,9 +35,11 @@
   - `manifest.json` files may contain comments and trailing commas.
   - A missing pack UUID (all zeros) is generated from the contents of the pack.
   - An add-on that fails to load is logged and skipped instead of stopping the plugin.
-  - The server's own `resource_packs/` folder and `ResourcePackManager` are not touched; use
-    [presentkim/resourcepack-register](https://github.com/presentkim-pm/resourcepack-register) if you only need
-    plain resource packs and no behavior packs.
+  - Resource packs are added to the server's resource pack stack (after the packs of `resource_packs/`), so the server
+    sends them like its own. Behavior packs and the experiments are sent with
+    [presentkim/resourcepack-register](https://github.com/presentkim-pm/resourcepack-register), which lists them
+    next to what other plugins added instead of replacing it. Everything is removed again when the plugin is disabled.
+  - An add-on whose UUID is already used by a resource pack of the server is logged and skipped.
 
 ---
 
@@ -82,7 +84,9 @@ $manager->register(
 );
 ```
 
-Register before the players join. Add `depend: [ AddonsManager ]` to your `plugin.yml`.
+Register before the players join. Add `depend: [ AddonsManager ]` to your `plugin.yml`. Add-ons registered in
+`onLoad()` are sent once AddonsManager is enabled. `register()` throws `InvalidArgumentException` when the server
+already has a resource pack with the same UUID.
 
 ---
 
