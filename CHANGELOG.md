@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.0 (2026-12-01)
+
+### ✨ Features
+- `/addons list` lists the loaded add-ons, and `/addons reload` loads the `addons/` folder again without a restart
+  (permission `addonsmanager.command`, operators by default). Add-ons registered by plugins are kept, and connected
+  players need to rejoin to receive the changes.
+- `AddonsManager::reload()`, `AddonsManager::isFromFolder()` and `AddonsManager::getFolderPath()`.
+
 ## 2.0.1 (2026-11-27)
 
 ### Changed
