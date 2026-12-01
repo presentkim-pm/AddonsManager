@@ -66,6 +66,9 @@ final class AddonsManager{
     /** @var array<string, Addons> add-ons loaded from the server's addons folder, by lowercase UUID */
     private array $folderAddons = [];
 
+    /** @var array<string, string> reason by the file or folder name that failed to load in the last load of the folder */
+    private array $loadErrors = [];
+
     public function __construct(){
         $logger = Server::getInstance()->getLogger();
         $logger->info("Loading addons...");
@@ -94,6 +97,15 @@ final class AddonsManager{
         return $this->loadFolder();
     }
 
+    /**
+     * Returns why the files or folders of the server's addons folder failed to load in the last load.
+     *
+     * @return array<string, string> reason by the file or folder name
+     */
+    public function getLoadErrors() : array{
+        return $this->loadErrors;
+    }
+
     /** Returns whether the add-on was loaded from the server's addons folder */
     public function isFromFolder(Addons $addons) : bool{
         return ($this->folderAddons[strtolower($addons->getUuid())] ?? null) === $addons;
@@ -108,6 +120,7 @@ final class AddonsManager{
         }
 
         $failed = [];
+        $this->loadErrors = [];
         foreach(array_diff(scandir($addonsPath) ?: [], [".", ".."]) as $innerPath){
             $realPath = $addonsPath . $innerPath;
             try{
@@ -123,9 +136,10 @@ final class AddonsManager{
                 }
                 $this->register($addons);
                 $this->folderAddons[strtolower($addons->getUuid())] = $addons;
-            }catch(ResourcePackException $e){
+            }catch(ResourcePackException|InvalidArgumentException $e){
                 $logger->warning("Failed to load addons $innerPath: " . $e->getMessage());
                 $failed[] = $innerPath;
+                $this->loadErrors[$innerPath] = $e->getMessage();
             }
         }
         return $failed;
