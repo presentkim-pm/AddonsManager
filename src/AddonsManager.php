@@ -27,13 +27,13 @@ declare(strict_types=1);
 namespace ref\api\addonsmanager;
 
 use InvalidArgumentException;
-use pocketmine\network\mcpe\protocol\types\resourcepacks\ResourcePackInfoEntry;
-use pocketmine\network\mcpe\protocol\types\resourcepacks\ResourcePackStackEntry;
+use kim\present\register\resourcepack\BehaviorPackRegister;
+use kim\present\register\resourcepack\ResourcePackRegister;
 use pocketmine\network\mcpe\protocol\types\resourcepacks\ResourcePackType;
+use pocketmine\plugin\Plugin;
 use pocketmine\resourcepacks\ResourcePackException;
 use pocketmine\Server;
 use pocketmine\utils\SingletonTrait;
-use Ramsey\Uuid\Uuid;
 use ref\api\addonsmanager\addons\Addons;
 use ref\api\addonsmanager\addons\FolderAddons;
 use ref\api\addonsmanager\addons\ZippedAddons;
@@ -57,15 +57,11 @@ final class AddonsManager{
     /** @var array<string, Addons> */
     private array $behaviorPacks = [];
 
-    /** @var ResourcePackInfoEntry[] */
-    private array $resourcePackInfoEntries = [];
-    /** @var ResourcePackInfoEntry[] */
-    private array $behaviorPackInfoEntries = [];
-
-    /** @var ResourcePackStackEntry[] */
-    private array $resourcePackStackEntries = [];
-    /** @var ResourcePackStackEntry[] */
-    private array $behaviorPackStackEntries = [];
+    /**
+     * The enabled plugin that sends the add-ons, null while it is not enabled.
+     * Add-ons registered before (from onLoad() of other plugins) are kept and sent once it is enabled.
+     */
+    private ?Plugin $owner = null;
 
     /** @var array<string, Addons> add-ons loaded from the server's addons folder, by lowercase UUID */
     private array $folderAddons = [];
@@ -135,21 +131,27 @@ final class AddonsManager{
         return $failed;
     }
 
-    /** @return $this */
+    /**
+     * Registers the add-on for the players that join from now on, replacing an add-on with the same UUID.
+     * Resource packs are added to the server's resource pack stack, behavior packs are sent with resourcepack-register.
+     *
+     * @return $this
+     * @throws InvalidArgumentException if the add-on has an invalid type, or the server has a resource pack with the same UUID
+     */
     public function register(Addons $addons) : self{
-        $id = strtolower($addons->getUuid());
-        $version = $addons->getVersion();
-        if($addons->getType() === ResourcePackType::RESOURCES){
-            $this->resourcePacks[$id] = $addons;
-            $this->resourcePackInfoEntries[$id] = new ResourcePackInfoEntry(Uuid::fromString($id), $version, $addons->getSize(), "", "", $id, $addons->hasScripts());
-            $this->resourcePackStackEntries[$id] = new ResourcePackStackEntry($id, $version, "");
-        }elseif($addons->getType() === ResourcePackType::BEHAVIORS){
-            // Bedrock 1.21.100+ sends behavior packs in the same lists as resource packs, flagged as addon packs
-            $this->behaviorPacks[$id] = $addons;
-            $this->behaviorPackInfoEntries[$id] = new ResourcePackInfoEntry(Uuid::fromString($id), $version, $addons->getSize(), "", "", $id, $addons->hasScripts(), true);
-            $this->behaviorPackStackEntries[$id] = new ResourcePackStackEntry($id, $version, "");
-        }else{
+        $type = $addons->getType();
+        if($type !== ResourcePackType::RESOURCES && $type !== ResourcePackType::BEHAVIORS){
             throw new InvalidArgumentException("Invalid Addons type");
+        }
+        $id = $addons->getPackId();
+        $this->unregister($id);
+        if($this->owner !== null){
+            $this->publish($this->owner, $addons);
+        }
+        if($type === ResourcePackType::RESOURCES){
+            $this->resourcePacks[$id] = $addons;
+        }else{
+            $this->behaviorPacks[$id] = $addons;
         }
         return $this;
     }
@@ -157,15 +159,60 @@ final class AddonsManager{
     /** Remove the resource pack or behavior pack matching the specified UUID string. */
     public function unregister(string $id) : self{
         $id = strtolower($id);
-        unset(
-            $this->resourcePacks[$id],
-            $this->resourcePackInfoEntries[$id],
-            $this->resourcePackStackEntries[$id],
-            $this->behaviorPacks[$id],
-            $this->behaviorPackInfoEntries[$id],
-            $this->behaviorPackStackEntries[$id]
-        );
+        if($this->owner !== null){
+            if(isset($this->resourcePacks[$id])){
+                ResourcePackRegister::unregisterPack($id);
+            }
+            if(isset($this->behaviorPacks[$id])){
+                BehaviorPackRegister::unregister($this->owner, $id);
+            }
+        }
+        unset($this->resourcePacks[$id], $this->behaviorPacks[$id]);
         return $this;
+    }
+
+    /**
+     * Starts sending the add-ons, as the given (enabled) plugin. Add-ons that cannot be sent are logged and removed.
+     *
+     * @internal Called by the plugin when it is enabled
+     */
+    public function attach(Plugin $owner) : void{
+        $this->owner = $owner;
+        foreach($this->getAllAddons() as $addons){
+            try{
+                $this->publish($owner, $addons);
+            }catch(InvalidArgumentException $e){
+                $owner->getLogger()->warning("Failed to register addons {$addons->getName()}: " . $e->getMessage());
+                unset($this->resourcePacks[$addons->getPackId()], $this->behaviorPacks[$addons->getPackId()]);
+            }
+        }
+    }
+
+    /**
+     * Stops sending the add-ons. They stay registered and are sent again by the next attach().
+     *
+     * @internal Called by the plugin when it is disabled
+     */
+    public function detach() : void{
+        if($this->owner === null){
+            return;
+        }
+        foreach($this->resourcePacks as $id => $_){
+            ResourcePackRegister::unregisterPack($id);
+        }
+        foreach($this->behaviorPacks as $id => $_){
+            BehaviorPackRegister::unregister($this->owner, $id);
+        }
+        $this->owner = null;
+    }
+
+    /** @throws InvalidArgumentException */
+    private function publish(Plugin $owner, Addons $addons) : void{
+        if($addons->getType() === ResourcePackType::RESOURCES){
+            ResourcePackRegister::registerPack($addons);
+        }else{
+            BehaviorPackRegister::register($owner, $addons, $addons->hasScripts());
+        }
     }
 
     /** Returns the resource pack or behavior pack matching the specified UUID string, or null if the ID was not recognized. */
@@ -187,37 +234,5 @@ final class AddonsManager{
     /** @return Addons[] */
     public function getBehaviorPacks() : array{
         return $this->behaviorPacks;
-    }
-
-    /**
-     * @return ResourcePackInfoEntry[]
-     * @internal
-     */
-    public function getResourcePackInfoEntries() : array{
-        return array_values($this->resourcePackInfoEntries);
-    }
-
-    /**
-     * @return BehaviorPackInfoEntry[]
-     * @internal
-     */
-    public function getBehaviorPackInfoEntries() : array{
-        return array_values($this->behaviorPackInfoEntries);
-    }
-
-    /**
-     * @return ResourcePackStackEntry[]
-     * @internal
-     */
-    public function getResourcePackStackEntries() : array{
-        return array_values($this->resourcePackStackEntries);
-    }
-
-    /**
-     * @return ResourcePackStackEntry[]
-     * @internal
-     */
-    public function getBehaviorPackStackEntries() : array{
-        return array_values($this->behaviorPackStackEntries);
     }
 }

@@ -31,6 +31,7 @@ use InvalidArgumentException;
 use JsonMapper;
 use JsonMapper_Exception as JsonMapperException;
 use pocketmine\network\mcpe\protocol\types\resourcepacks\ResourcePackType;
+use pocketmine\resourcepacks\ResourcePack;
 use pocketmine\resourcepacks\ResourcePackException;
 use Ramsey\Uuid\Uuid;
 use ref\api\addonsmanager\addons\json\Manifest;
@@ -50,12 +51,18 @@ use function md5;
 use function preg_match;
 use function str_ends_with;
 use function strlen;
+use function strtolower;
 use function substr;
 use function sys_get_temp_dir;
 use function tempnam;
 use function unlink;
 
-class Addons{
+/**
+ * An add-on (resource pack or behavior pack) kept in memory as a zip.
+ *
+ * It is a {@link ResourcePack}, so the server and resourcepack-register can send it to the clients.
+ */
+class Addons implements ResourcePack{
     private const MEANINGLESS_UUID_REGEX = "/^[0\-]*$/";
     private const TYPE_MAP = [
         "resources" => ResourcePackType::RESOURCES,
@@ -216,6 +223,31 @@ class Addons{
      */
     public function getChunk(int $start, int $length) : string{
         return substr($this->contents, $start, $length);
+    }
+
+    public function getPackName() : string{
+        return $this->getName();
+    }
+
+    /** Returns the lowercase UUID, as the server expects it */
+    public function getPackId() : string{
+        return strtolower($this->getUuid());
+    }
+
+    public function getPackSize() : int{
+        return $this->getSize();
+    }
+
+    public function getPackVersion() : string{
+        return $this->getVersion();
+    }
+
+    /** @throws InvalidArgumentException if the chunk does not exist */
+    public function getPackChunk(int $start, int $length) : string{
+        if($start < 0 || $start >= strlen($this->contents)){
+            throw new InvalidArgumentException("Requested an addons chunk with invalid start offset");
+        }
+        return $this->getChunk($start, $length);
     }
 
     /** @return string[] */

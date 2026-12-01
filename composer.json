@@ -6,7 +6,8 @@
   "require": {
     "php": "^8.4",
     "ext-zip": "*",
-    "presentkim/remove-plugin-data-folder": "^2.0"
+    "presentkim/remove-plugin-data-folder": "^2.0",
+    "presentkim/resourcepack-register": "^2.2"
   },
   "require-dev": {
     "axolotl-pm/pocketmine-mp": "^5.51",

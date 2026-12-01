@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "b7813bb267c78f740e85e9fae205ff06",
+    "content-hash": "05ed4649b7c881cb61e76023668265a9",
     "packages": [
         {
             "name": "adhocore/json-comment",
@@ -958,6 +958,49 @@
                 "source": "https://github.com/presentkim-pm/remove-plugin-data-folder/tree/2.0.0"
             },
             "time": "2026-11-27T03:18:07+00:00"
+        },
+        {
+            "name": "presentkim/resourcepack-register",
+            "version": "2.2.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/presentkim-pm/resourcepack-register.git",
+                "reference": "d70064a1a1215fe3271ae45c5d116d74debeeaeb"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/presentkim-pm/resourcepack-register/zipball/d70064a1a1215fe3271ae45c5d116d74debeeaeb",
+                "reference": "d70064a1a1215fe3271ae45c5d116d74debeeaeb",
+                "shasum": ""
+            },
+            "require": {
+                "adhocore/json-comment": "^1.2",
+                "ext-zip": "*",
+                "netresearch/jsonmapper": "^4.0 || ^5.0 || ^6.0",
+                "php": "^8.4",
+                "pocketmine/pocketmine-mp": "^5.0",
+                "ramsey/uuid": "^4.7"
+            },
+            "require-dev": {
+                "axolotl-pm/pocketmine-mp": "^5.51",
+                "phpunit/phpunit": "^12.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "kim\\present\\register\\resourcepack\\": "src/kim/present/register/resourcepack/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "Provides utils for registering resource packs for axolotl-pm/PocketMine-MP",
+            "support": {
+                "issues": "https://github.com/presentkim-pm/resourcepack-register/issues",
+                "source": "https://github.com/presentkim-pm/resourcepack-register/tree/2.2.0"
+            },
+            "time": "2026-12-01T21:00:57+00:00"
         },
         {
             "name": "ramsey/collection",

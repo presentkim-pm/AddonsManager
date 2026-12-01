@@ -68,6 +68,18 @@ final class AddonsTest extends TestCase{
         unlink($path);
     }
 
+    public function testIsAResourcePackWithLowercaseId() : void{
+        $addons = new Addons(["manifest.json" => self::manifest()]);
+        self::assertInstanceOf(\pocketmine\resourcepacks\ResourcePack::class, $addons);
+        self::assertSame(strtolower($addons->getUuid()), $addons->getPackId());
+        self::assertSame($addons->getSize(), $addons->getPackSize());
+        self::assertSame($addons->getVersion(), $addons->getPackVersion());
+        self::assertSame($addons->getChunk(0, 10), $addons->getPackChunk(0, 10));
+
+        $this->expectException(\InvalidArgumentException::class);
+        $addons->getPackChunk($addons->getSize(), 10);
+    }
+
     public function testArchiveIsDeterministic() : void{
         $files = ["manifest.json" => self::manifest(), "a.txt" => "a"];
         self::assertSame((new Addons($files))->getSha256(), (new Addons($files))->getSha256());
