@@ -2,8 +2,6 @@
 
 ## 2.3.0 (2026-12-02)
 
-(Includes the changes of 2.2.0, which was prepared but not tagged.)
-
 ### ✨ Features
 - `/addons` is built with [libcommand](https://github.com/presentkim-pm/libcommand): `list` and `reload` are
   autocompleted in the clients. The name, the aliases `l` / `r` and the permission `addonsmanager.command` are kept
