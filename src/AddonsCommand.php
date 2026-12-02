@@ -36,11 +36,16 @@ use pocketmine\command\CommandSender;
 use pocketmine\network\mcpe\protocol\types\resourcepacks\ResourcePackType;
 use pocketmine\player\Player;
 use ref\api\addonsmanager\addons\Addons;
+use ref\api\addonsmanager\form\ToggleAddonsForm;
 
+use function array_filter;
 use function array_map;
+use function array_merge;
+use function array_values;
 use function count;
 use function implode;
 use function round;
+use function strtolower;
 
 /**
  * `/addons <list|reload>`, built with libcommand so that the clients autocomplete it.
@@ -54,6 +59,7 @@ final class AddonsCommand{
 
     public const LIST = "list";
     public const RELOAD = "reload";
+    public const MANAGE = "manage";
 
     private function __construct(
         private readonly Main $plugin,
@@ -71,7 +77,8 @@ final class AddonsCommand{
                 "aliases" => [],
                 "children" => [
                     self::LIST => ["name" => self::LIST, "aliases" => ["l"], "permission" => "op"],
-                    self::RELOAD => ["name" => self::RELOAD, "aliases" => ["r"], "permission" => "op"]
+                    self::RELOAD => ["name" => self::RELOAD, "aliases" => ["r"], "permission" => "op"],
+                    self::MANAGE => ["name" => self::MANAGE, "aliases" => ["m"], "permission" => "op"]
                 ]
             ]),
             new ClosureMessageTranslator($self->translateMessage(...))
@@ -81,6 +88,7 @@ final class AddonsCommand{
 
         $command->addOverload((new NamedOverload($command, self::LIST))->setHandler($self->list(...)));
         $command->addOverload((new NamedOverload($command, self::RELOAD))->setHandler($self->reload(...)));
+        $command->addOverload((new NamedOverload($command, self::MANAGE))->setHandler($self->manage(...)));
         return $command;
     }
 
@@ -177,7 +185,7 @@ final class AddonsCommand{
             $this->typeName($player, $addons),
             $addons->getVersion(),
             round($addons->getSize() / 1024, 1),
-            $this->sourceName($player, $addons),
+            $this->sourceName($player, $addons) . ($this->addonsManager->isDisabled($addons) ? $this->translate($player, "addons.form.detail.off") : ""),
             count($dependencyLines) === 0
                 ? $this->translate($player, "addons.form.detail.dependency.none")
                 : "\n" . implode("\n", $dependencyLines)
@@ -224,6 +232,12 @@ final class AddonsCommand{
             (count($failed) > 0 ? FeedbackSounds::error() : FeedbackSounds::success())->send($sender);
         }
 
+        $this->notifyRejoin($sender, "addons.reload.notice.title", "addons.reload.notice.subtitle", "addons.reload.notice.actionbar");
+        return true;
+    }
+
+    /** Tells the sender and the players that manage the add-ons that the connected players must rejoin */
+    private function notifyRejoin(CommandSender $sender, string $titleKey, string $subtitleKey, string $actionBarKey) : void{
         if(count($this->plugin->getServer()->getOnlinePlayers()) > 0){
             $sender->sendMessage($this->translate($sender, "addons.reload.rejoin"));
         }
@@ -234,15 +248,91 @@ final class AddonsCommand{
                 continue;
             }
             $player->sendTitle(
-                $this->translate($player, "addons.reload.notice.title"),
-                $this->translate($player, "addons.reload.notice.subtitle"),
+                $this->translate($player, $titleKey),
+                $this->translate($player, $subtitleKey),
                 10,
                 80,
                 20
             );
-            $player->sendActionBarMessage($this->translate($player, "addons.reload.notice.actionbar"));
+            $player->sendActionBarMessage($this->translate($player, $actionBarKey));
         }
+    }
+
+    /** `/addons manage`: a player turns the add-ons of the addons folder on or off with one form */
+    private function manage(CommandSender $sender) : bool{
+        if(!$sender instanceof Player){
+            $sender->sendMessage($this->translate($sender, "addons.manage.onlyPlayer"));
+            return true;
+        }
+
+        $folderAddons = $this->addonsManager->getFolderAddons();
+        if(count($folderAddons) === 0){
+            $sender->sendMessage($this->translate($sender, "addons.list.empty", [$this->addonsManager->getFolderPath()]));
+            FeedbackSounds::error()->send($sender);
+            return true;
+        }
+
+        $options = [];
+        $checked = [];
+        foreach($folderAddons as $addons){
+            $options[] = $this->translate($sender, "addons.form.manage.option", [
+                $addons->getName(),
+                $addons->getVersion(),
+                $this->typeName($sender, $addons)
+            ]);
+            $checked[] = !$this->addonsManager->isDisabled($addons);
+        }
+        $sender->sendForm(new ToggleAddonsForm(
+            $this->translate($sender, "addons.form.manage.title"),
+            $this->translate($sender, "addons.form.manage.content"),
+            $this->translate($sender, "addons.form.manage.label"),
+            $options,
+            $checked,
+            function(Player $player, array $nowChecked) use ($folderAddons) : void{
+                $this->applyToggles($player, $folderAddons, $nowChecked);
+            }
+        ));
+        FeedbackSounds::open()->send($sender);
         return true;
+    }
+
+    /**
+     * @param Addons[]  $folderAddons the add-ons of the form, in the order of its options
+     * @param list<bool> $nowChecked  whether each of them is checked
+     */
+    private function applyToggles(Player $player, array $folderAddons, array $nowChecked) : void{
+        $enabled = [];
+        foreach($folderAddons as $index => $addons){
+            $enabled[strtolower($addons->getUuid())] = $nowChecked[$index] ?? !$this->addonsManager->isDisabled($addons);
+        }
+
+        try{
+            $result = $this->addonsManager->setFolderAddonsEnabled($enabled);
+        }catch(\RuntimeException $e){
+            $this->plugin->getLogger()->warning("Could not save which add-ons are off: " . $e->getMessage());
+            $player->sendMessage($this->translate($player, "addons.manage.saveFailed", [$e->getMessage()]));
+            FeedbackSounds::error()->send($player);
+            return;
+        }
+
+        foreach($result["failed"] as $name => $reason){
+            $player->sendMessage($this->translate($player, "addons.manage.failed", [$name, $reason]));
+        }
+        $enabledCount = count($result["enabled"]);
+        $disabledCount = count($result["disabled"]);
+        if($enabledCount === 0 && $disabledCount === 0){
+            $player->sendMessage($this->translate($player, "addons.manage.unchanged"));
+            (count($result["failed"]) > 0 ? FeedbackSounds::error() : FeedbackSounds::close())->send($player);
+            return;
+        }
+
+        $player->sendMessage($this->translate($player, "addons.manage.success", [$enabledCount, $disabledCount]));
+        (match(true){
+            $disabledCount === 0 => FeedbackSounds::toggleOn(),
+            $enabledCount === 0 => FeedbackSounds::toggleOff(),
+            default => FeedbackSounds::success()
+        })->send($player);
+        $this->notifyRejoin($player, "addons.manage.notice.title", "addons.manage.notice.subtitle", "addons.manage.notice.actionbar");
     }
 
     private function typeName(CommandSender $sender, Addons $addons) : string{
