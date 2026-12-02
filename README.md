@@ -96,15 +96,29 @@ already has a resource pack with the same UUID.
 |------------------|----------------------------------------------------------------------------------------------|---------------------------------|
 | `/addons list`   | Lists the loaded add-ons. A player gets a form (select an add-on for its details), the console gets text | `addonsmanager.command.list`    |
 | `/addons reload` | Loads the `addons/` folder again without restarting the server                               | `addonsmanager.command.reload`  |
+| `/addons manage` | Opens a form with a checkbox list (`multiselect`) to turn several add-ons of the `addons/` folder on or off at once | operators (`addonsmanager.command`) |
+| `/addons help`   | Lists the subcommands you can use, with their usage and description                          | operators (`addonsmanager.command`) |
 
 - `addonsmanager.command` (operators by default) includes both. The command is autocompleted in the clients
-  ([presentkim/libcommand](https://github.com/presentkim-pm/libcommand)); the short forms `l` and `r` work too.
+  ([presentkim/libcommand](https://github.com/presentkim-pm/libcommand)); the short forms `l`, `r`, `m` and `h` work too (libcommand 3.2).
 - The form shows each add-on's name, version and source (the `addons/` folder or a plugin). Its details page shows the UUID,
   type (resource or behavior), version, size, source and dependencies, and a button lists the files that failed to load
   with the reason.
 - `/addons reload` only replaces the add-ons loaded from the `addons/` folder; add-ons registered by plugins are kept.
   Players that are already connected need to rejoin to receive the changes, so every online player with
   `addonsmanager.command` gets a title and an action bar notice about it.
+- With the bundled resource pack (`resources/pack`, sent to every player, not required) `/addons list` is drawn as a grid of
+  cards with an icon for the type of each add-on (resource, behavior, behavior with scripts, failed to load). The title of
+  the form starts with an invisible marker (formatting codes only) and the pack wraps the vanilla `long_form` instead of
+  redefining it, so other form packs keep working and a client without the pack sees an ordinary button list.
+- `/addons manage` lists the add-ons of the `addons/` folder as checkboxes (checked = sent). An add-on that is off stays
+  loaded but is not sent to the players that join from now on; the state is kept in `plugin_data/AddonsManager/disabled.json`,
+  so it survives `/addons reload` and a restart. Add-ons registered by plugins are not listed. The form is a `multiselect`
+  row of the Bedrock client `1.26.50` or later; a row where nothing is checked comes back as `null`, which is handled.
+  Players that are already connected need to rejoin, like after a reload.
+- The first time a player opens the list, the action bar mentions `/addons manage` (once per player, with play-sound-utils 4.2).
+  Every plugin that uses play-sound-utils registers `/feedbacksound [on|off|volume <0~1>]` so that a player can turn the
+  sounds off.
 - Messages are translated per player (`resources/locale/eng.ini`, `kor.ini`, [presentkim/libmultilingual](https://github.com/presentkim-pm/libmultilingual)).
 
 ---
