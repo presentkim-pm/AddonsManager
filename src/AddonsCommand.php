@@ -61,6 +61,7 @@ final class AddonsCommand{
     public const LIST = "list";
     public const RELOAD = "reload";
     public const MANAGE = "manage";
+    public const HELP = "help";
 
     private function __construct(
         private readonly Main $plugin,
@@ -79,7 +80,8 @@ final class AddonsCommand{
                 "children" => [
                     self::LIST => ["name" => self::LIST, "aliases" => ["l"], "permission" => "op"],
                     self::RELOAD => ["name" => self::RELOAD, "aliases" => ["r"], "permission" => "op"],
-                    self::MANAGE => ["name" => self::MANAGE, "aliases" => ["m"], "permission" => "op"]
+                    self::MANAGE => ["name" => self::MANAGE, "aliases" => ["m"], "permission" => "op"],
+                    self::HELP => ["name" => self::HELP, "aliases" => ["h"], "permission" => "op"]
                 ]
             ]),
             new ClosureMessageTranslator($self->translateMessage(...))
@@ -90,6 +92,7 @@ final class AddonsCommand{
         $command->addOverload((new NamedOverload($command, self::LIST))->setHandler($self->list(...)));
         $command->addOverload((new NamedOverload($command, self::RELOAD))->setHandler($self->reload(...)));
         $command->addOverload((new NamedOverload($command, self::MANAGE))->setHandler($self->manage(...)));
+        $command->enableHelp();
         return $command;
     }
 
