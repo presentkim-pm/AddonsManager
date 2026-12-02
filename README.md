@@ -119,6 +119,10 @@ already has a resource pack with the same UUID.
 - The first time a player opens the list, the action bar mentions `/addons manage` (once per player, with play-sound-utils 4.2).
   Every plugin that uses play-sound-utils registers `/feedbacksound [on|off|volume <0~1>]` so that a player can turn the
   sounds off.
+- The result of `/addons reload` and `/addons manage` is shown as a toast in the top right corner of the screen
+  ([presentkim/toast-utils](https://github.com/presentkim-pm/toast-utils)), also to the other players with the command permission
+  (instead of the title and the action bar). Without the toast pack that the server requires (`force_resources: true`) it is the action bar.
+  Set `toast: false` in `config.yml` to keep the chat messages, the title and the action bar. Errors stay in the chat.
 - Messages are translated per player (`resources/locale/eng.ini`, `kor.ini`, [presentkim/libmultilingual](https://github.com/presentkim-pm/libmultilingual)).
 
 ---
