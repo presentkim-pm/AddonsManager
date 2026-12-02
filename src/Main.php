@@ -30,6 +30,7 @@ use kim\present\lib\command\completion\CompletionRegistry;
 use kim\present\libmultilingual\traits\MultilingualPluginTrait;
 use kim\present\register\resourcepack\ExperimentFlags;
 use kim\present\removeplugindatafolder\PluginDataFolderEraser;
+use kim\present\utils\playsound\FeedbackPreferences;
 use pocketmine\plugin\PluginBase;
 
 use function array_keys;
@@ -61,6 +62,7 @@ final class Main extends PluginBase{
         ExperimentFlags::enable($this, ...array_keys(self::OVERRIDDEN_EXPERIMENTS));
         CompletionRegistry::getInstance()->activate($this);
         $this->getServer()->getCommandMap()->register($this->getName(), AddonsCommand::create($this, $this->addonsManager));
+        FeedbackPreferences::registerCommand($this);
     }
 
     protected function onDisable() : void{
