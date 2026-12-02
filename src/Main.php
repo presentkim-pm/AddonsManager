@@ -32,6 +32,8 @@ use kim\present\register\resourcepack\ExperimentFlags;
 use kim\present\register\resourcepack\ResourcePackRegister;
 use kim\present\removeplugindatafolder\PluginDataFolderEraser;
 use kim\present\utils\playsound\FeedbackPreferences;
+use kim\present\utils\playsound\FirstUseHints;
+use pocketmine\player\Player;
 use pocketmine\plugin\PluginBase;
 use pocketmine\resourcepacks\ResourcePackException;
 
@@ -78,6 +80,19 @@ final class Main extends PluginBase{
         }catch(ResourcePackException|\InvalidArgumentException $e){
             $this->getLogger()->warning("Could not register the UI resource pack, the forms stay plain: " . $e->getMessage());
         }
+    }
+
+    /** Shows the action bar hint only the first time the player sees it, in every plugin */
+    public function showFirstUseHint(Player $player, string $id, string $messageKey) : void{
+        try{
+            if(!FirstUseHints::once($player, "addonsmanager." . $id)){
+                return;
+            }
+        }catch(\RuntimeException $e){
+            $this->getLogger()->warning("Could not record the hint '$id': " . $e->getMessage());
+            return;
+        }
+        $player->sendActionBarMessage($this->translate($messageKey, [], $player));
     }
 
     protected function onDisable() : void{

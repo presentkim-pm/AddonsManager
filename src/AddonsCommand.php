@@ -177,6 +177,7 @@ final class AddonsCommand{
 
         $player->sendForm($form);
         FeedbackSounds::open()->send($player);
+        $this->plugin->showFirstUseHint($player, "list", "addons.hint.manage");
     }
 
     private function iconOf(Addons $addons) : string{
