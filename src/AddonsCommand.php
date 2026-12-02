@@ -36,6 +36,7 @@ use pocketmine\command\CommandSender;
 use pocketmine\network\mcpe\protocol\types\resourcepacks\ResourcePackType;
 use pocketmine\player\Player;
 use ref\api\addonsmanager\addons\Addons;
+use ref\api\addonsmanager\form\IconSelectForm;
 use ref\api\addonsmanager\form\ToggleAddonsForm;
 
 use function array_filter;
@@ -136,38 +137,50 @@ final class AddonsCommand{
 
     private function openListForm(Player $player) : void{
         $addonsList = $this->addonsManager->getAllAddons();
+        $disabledList = array_values(array_filter(
+            $this->addonsManager->getFolderAddons(),
+            fn(Addons $addons) : bool => $this->addonsManager->isDisabled($addons)
+        ));
         $loadErrors = $this->addonsManager->getLoadErrors();
 
-        /** @var array<string, \Closure(Player, int) : void> $buttons */
-        $buttons = [];
-        foreach($addonsList as $addons){
-            $label = $this->translate($player, "addons.form.list.button", [
-                $addons->getName(),
-                $addons->getVersion(),
-                $this->sourceName($player, $addons)
-            ]);
-            while(isset($buttons[$label])){
-                $label .= " ";
-            }
-            $buttons[$label] = function(Player $player) use ($addons) : void{
-                $this->openDetailForm($player, $addons);
-            };
+        $total = count($addonsList) + count($disabledList);
+        $content = $total === 0
+            ? $this->translate($player, "addons.list.empty", [$this->addonsManager->getFolderPath()])
+            : $this->translate($player, "addons.form.list.content", [$total]);
+        // An icon grid with the resource pack of this plugin, a plain button list without it
+        $form = new IconSelectForm($this->translate($player, "addons.form.list.title"), $content);
+        foreach(array_merge($addonsList, $disabledList) as $addons){
+            $form->addButton(
+                $this->translate($player, $this->addonsManager->isDisabled($addons) ? "addons.form.list.button.off" : "addons.form.list.button", [
+                    $addons->getName(),
+                    $addons->getVersion(),
+                    $this->typeName($player, $addons)
+                ]),
+                $this->iconOf($addons),
+                function(Player $player) use ($addons) : void{
+                    $this->openDetailForm($player, $addons);
+                }
+            );
         }
         if(count($loadErrors) > 0){
-            $buttons[$this->translate($player, "addons.form.list.errors", [count($loadErrors)])] = function(Player $player) : void{
-                $this->openErrorForm($player);
-            };
+            $form->addButton(
+                $this->translate($player, "addons.form.list.errors", [count($loadErrors)]),
+                IconSelectForm::ICON_ERROR,
+                function(Player $player) : void{
+                    $this->openErrorForm($player);
+                }
+            );
         }
 
-        $content = count($addonsList) === 0
-            ? $this->translate($player, "addons.list.empty", [$this->addonsManager->getFolderPath()])
-            : $this->translate($player, "addons.form.list.content", [count($addonsList)]);
-        $player->sendForm(new BaseSelectForm(
-            $this->translate($player, "addons.form.list.title"),
-            $content,
-            $buttons
-        ));
+        $player->sendForm($form);
         FeedbackSounds::open()->send($player);
+    }
+
+    private function iconOf(Addons $addons) : string{
+        if($addons->getType() === ResourcePackType::RESOURCES){
+            return IconSelectForm::ICON_RESOURCE;
+        }
+        return $addons->hasScripts() ? IconSelectForm::ICON_SCRIPT : IconSelectForm::ICON_BEHAVIOR;
     }
 
     private function openDetailForm(Player $player, Addons $addons) : void{

@@ -1,0 +1,150 @@
+// The window and the icon grid of the add-on list (see server_form.json).
+//
+// The cells are the form buttons: the icon is the texture path of the button (#form_button_texture), the text is the
+// button text (two lines: the name and the details). The grid is the one of docs/design/json-ui-performance/grid-button-list.mdx
+// (a grid with collection_name "form_buttons", the cells keep their button number with collection_details).
+{
+  "namespace": "addonsmanager",
+
+  "face": {
+    "type": "panel",
+    "size": [ "100%", "100%" ],
+    "$bg_texture|default": "textures/ui/button_borderless_light",
+    "controls": [
+      { "bg": { "type": "image", "texture": "$bg_texture", "size": [ "100% - 2px", "100% - 2px" ] } },
+      {
+        "icon": {
+          "type": "image",
+          "layer": 2,
+          "size": [ 24, 24 ],
+          "offset": [ 6, 0 ],
+          "anchor_from": "left_middle",
+          "anchor_to": "left_middle",
+          "bindings": [
+            {
+              "binding_type": "collection",
+              "binding_collection_name": "form_buttons",
+              "binding_name": "#form_button_texture",
+              "binding_name_override": "#texture"
+            }
+          ]
+        }
+      },
+      {
+        "name": {
+          "type": "label",
+          "layer": 3,
+          "size": [ 84, "100%c" ],
+          "offset": [ 34, 0 ],
+          "anchor_from": "left_middle",
+          "anchor_to": "left_middle",
+          "font_scale_factor": 0.85,
+          "color": [ 0.1, 0.1, 0.1 ],
+          "localize": false,
+          "text": "#text",
+          "bindings": [
+            {
+              "binding_type": "collection",
+              "binding_collection_name": "form_buttons",
+              "binding_name": "#form_button_text",
+              "binding_name_override": "#text"
+            }
+          ]
+        }
+      }
+    ]
+  },
+
+  "cell@common.button": {
+    "size": [ 124, 36 ],
+    "$focus_enabled": false,
+    "$pressed_button_name": "button.form_button_click",
+    "bindings": [
+      { "binding_type": "collection_details", "binding_collection_name": "form_buttons", "binding_condition": "always" }
+    ],
+    "controls": [
+      { "default@addonsmanager.face": {} },
+      { "hover@addonsmanager.face": { "$bg_texture": "textures/ui/button_borderless_lighthover" } },
+      { "pressed@addonsmanager.face": { "$bg_texture": "textures/ui/button_borderless_lightpressed" } }
+    ]
+  },
+
+  "grid": {
+    "type": "grid",
+    "size": [ 248, "100%c" ],
+    "grid_rescaling_type": "horizontal",
+    "grid_item_template": "addonsmanager.cell",
+    "collection_name": "form_buttons",
+    "bindings": [
+      {
+        "binding_name": "#form_button_length",
+        "binding_name_override": "#maximum_grid_items",
+        "binding_condition": "visible"
+      }
+    ]
+  },
+
+  "body": {
+    "type": "panel",
+    "size": [ "100% - 4px", "100%c" ],
+    "anchor_from": "top_left",
+    "anchor_to": "top_left",
+    "controls": [ { "grid@addonsmanager.grid": { "anchor_from": "top_left", "anchor_to": "top_left" } } ]
+  },
+
+  "scroll": {
+    "type": "panel",
+    "size": [ 256, "100% - 24px" ],
+    "offset": [ 0, 18 ],
+    "anchor_from": "top_middle",
+    "anchor_to": "top_middle",
+    "controls": [
+      {
+        "scrolling_panel@common.scrolling_panel": {
+          "anchor_to": "top_left",
+          "anchor_from": "top_left",
+          "$show_background": false,
+          "size": [ "100%", "100%" ],
+          "$scrolling_content": "addonsmanager.body",
+          "$scroll_size": [ 5, "100% - 4px" ],
+          "$scrolling_pane_size": [ "100% - 4px", "100% - 2px" ],
+          "$scrolling_pane_offset": [ 2, 0 ],
+          "$scroll_bar_right_padding_size": [ 0, 0 ]
+        }
+      }
+    ]
+  },
+
+  "window": {
+    "type": "image",
+    "texture": "textures/ui/dialog_background_opaque",
+    "size": [ 264, "85%" ],
+    "max_size": [ 264, 236 ],
+    "layer": 60,
+    "controls": [
+      {
+        "head": {
+          "type": "label",
+          "layer": 3,
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "offset": [ 6, 6 ],
+          "font_scale_factor": 0.8,
+          "color": [ 0.25, 0.25, 0.25 ],
+          "localize": false,
+          "text": "#text",
+          "bindings": [
+            { "binding_name": "#title_text" },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#title_text - '§a§d§d§o§n§s§g§r§i§d§r')",
+              "target_property_name": "#text"
+            }
+          ]
+        }
+      },
+      { "close@common.close_button": {} },
+      { "scroll@addonsmanager.scroll": {} }
+    ]
+  }
+}

@@ -1,0 +1,75 @@
+// The server sends the add-on list as a plain action form whose title starts with the marker
+// "§a§d§d§o§n§s§g§r§i§d§r" (every letter is a formatting code, so it is invisible without this pack).
+// Following docs/server-ui/reskinning-server-forms.mdx of presentkim/bedrock-research (2.2, 3 and 11):
+//
+//   - the vanilla long_form is not redefined. It is wrapped, and the wrapper is hidden when the title has a marker
+//   - the screen of this pack is made by a second server_form_factory that is added to main_screen_content, and it is
+//     shown only when the title has the marker (binding_condition "always", the layout starts invisible)
+//   - the wrapper name and its control_ids are shared with the other pack of the author (Humanoid): both write the same
+//     control_ids, so whichever pack loads last still hides the vanilla form for the markers of both. A marker is removed
+//     from the title with "-", so a title with none of them is left unchanged
+//
+// Markers: AddonsManager "§a§d§d§o§n§s§g§r§i§d§r", Humanoid "§h§u§m§a§n§o§i§d§m§e§n§u§r".
+{
+  "namespace": "server_form",
+
+  "addonsmanager_long_form": {
+    "type": "panel",
+    "size": [ "100%", "100%" ],
+    "visible": false,
+    "bindings": [
+      { "binding_name": "#title_text", "binding_condition": "always" },
+      {
+        "binding_type": "view",
+        "binding_condition": "always",
+        "source_property_name": "(not ((#title_text - '§a§d§d§o§n§s§g§r§i§d§r') = #title_text))",
+        "target_property_name": "#visible"
+      }
+    ],
+    "controls": [ { "window@addonsmanager.window": {} } ]
+  },
+
+  "presentkim_hideable_long_form": {
+    "type": "panel",
+    "size": [ "100%", "100%" ],
+    "bindings": [
+      { "binding_name": "#title_text", "binding_condition": "always" },
+      {
+        "binding_type": "view",
+        "binding_condition": "always",
+        "source_property_name": "((#title_text - '§a§d§d§o§n§s§g§r§i§d§r' - '§h§u§m§a§n§o§i§d§m§e§n§u§r') = #title_text)",
+        "target_property_name": "#visible"
+      }
+    ],
+    "controls": [ { "long_form@server_form.long_form": {} } ]
+  },
+
+  "main_screen_content/server_form_factory": {
+    "control_ids": {
+      "long_form": "@server_form.presentkim_hideable_long_form",
+      "custom_form": "@server_form.custom_form"
+    }
+  },
+
+  "main_screen_content": {
+    "size": [ "100%", "100%" ],
+    "modifications": [
+      {
+        "array_name": "controls",
+        "operation": "insert_back",
+        "value": [
+          {
+            "addonsmanager_server_form_factory": {
+              "type": "panel",
+              "size": [ "100%", "100%" ],
+              "factory": {
+                "name": "server_form_factory",
+                "control_ids": { "long_form": "@server_form.addonsmanager_long_form" }
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

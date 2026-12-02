@@ -29,9 +29,11 @@ namespace ref\api\addonsmanager;
 use kim\present\lib\command\completion\CompletionRegistry;
 use kim\present\libmultilingual\traits\MultilingualPluginTrait;
 use kim\present\register\resourcepack\ExperimentFlags;
+use kim\present\register\resourcepack\ResourcePackRegister;
 use kim\present\removeplugindatafolder\PluginDataFolderEraser;
 use kim\present\utils\playsound\FeedbackPreferences;
 use pocketmine\plugin\PluginBase;
+use pocketmine\resourcepacks\ResourcePackException;
 
 use function array_keys;
 
@@ -47,6 +49,9 @@ final class Main extends PluginBase{
         "experimental_molang_features" => true, // Experimental Molang Features
     ];
 
+    /** The resource pack of this plugin (resources/pack) that draws the add-on list as an icon grid */
+    private const RESOURCE_PACK = "pack";
+
     private AddonsManager $addonsManager;
 
     protected function onLoad() : void{
@@ -60,9 +65,19 @@ final class Main extends PluginBase{
         // which also removes them again when this plugin is disabled
         $this->addonsManager->attach($this);
         ExperimentFlags::enable($this, ...array_keys(self::OVERRIDDEN_EXPERIMENTS));
+        $this->registerUiPack();
         CompletionRegistry::getInstance()->activate($this);
         $this->getServer()->getCommandMap()->register($this->getName(), AddonsCommand::create($this, $this->addonsManager));
         FeedbackPreferences::registerCommand($this);
+    }
+
+    /** Sends the UI pack to the players, which is not required: without it the forms are plain button lists */
+    private function registerUiPack() : void{
+        try{
+            ResourcePackRegister::bindFromResource($this, self::RESOURCE_PACK);
+        }catch(ResourcePackException|\InvalidArgumentException $e){
+            $this->getLogger()->warning("Could not register the UI resource pack, the forms stay plain: " . $e->getMessage());
+        }
     }
 
     protected function onDisable() : void{
