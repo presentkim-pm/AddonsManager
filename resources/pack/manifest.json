@@ -4,7 +4,7 @@
     "name": "AddonsManager UI",
     "description": "Icon grid of the AddonsManager add-on list (JSON UI)",
     "uuid": "d74e52df-ba0d-4a48-ac94-b3db487aed0e",
-    "version": [ 2, 4, 0 ],
+    "version": [ 2, 5, 0 ],
     "min_engine_version": [ 1, 21, 0 ]
   },
   "modules": [
@@ -12,7 +12,7 @@
       "type": "resources",
       "description": "AddonsManager UI",
       "uuid": "fa52a55d-c14e-4095-b0ba-6118d205422e",
-      "version": [ 2, 4, 0 ]
+      "version": [ 2, 5, 0 ]
     }
   ]
 }

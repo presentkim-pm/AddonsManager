@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "548c80526ae6d259c91bf71cdde224e2",
+    "content-hash": "df2bd1bcaded3584af61850b95d575f7",
     "packages": [
         {
             "name": "adhocore/json-comment",
@@ -1206,6 +1206,49 @@
                 "source": "https://github.com/presentkim-pm/resourcepack-register/tree/2.2.0"
             },
             "time": "2026-12-01T21:00:57+00:00"
+        },
+        {
+            "name": "presentkim/toast-utils",
+            "version": "1.0.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/presentkim-pm/toast-utils.git",
+                "reference": "766f7b429efd73ad0d44ffda60e25abf6d3cd8fb"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/presentkim-pm/toast-utils/zipball/766f7b429efd73ad0d44ffda60e25abf6d3cd8fb",
+                "reference": "766f7b429efd73ad0d44ffda60e25abf6d3cd8fb",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.4",
+                "pocketmine/pocketmine-mp": "^5.0",
+                "presentkim/resourcepack-register": "^2.2"
+            },
+            "require-dev": {
+                "axolotl-pm/pocketmine-mp": "^5.51",
+                "phpstan/phpstan": "^2.1",
+                "phpstan/phpstan-phpunit": "^2.0",
+                "phpstan/phpstan-strict-rules": "^2.0",
+                "phpunit/phpunit": "^12.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "kim\\present\\utils\\toast\\": "src/kim/present/utils/toast/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "Show toast notifications in the top right corner of the screen to players, with an action bar fallback, for axolotl-pm/PocketMine-MP",
+            "support": {
+                "issues": "https://github.com/presentkim-pm/toast-utils/issues",
+                "source": "https://github.com/presentkim-pm/toast-utils/tree/1.0.0"
+            },
+            "time": "2026-12-02T03:02:10+00:00"
         },
         {
             "name": "ramsey/collection",

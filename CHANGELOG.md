@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.5.0 (2026-12-02)
+
+### ✨ Features
+- The result of `/addons reload` and `/addons manage` is shown as a toast in the top right corner of the screen with
+  [toast-utils](https://github.com/presentkim-pm/toast-utils) 1.0, and the other players with the command permission get a toast
+  that tells them to rejoin instead of the title and the action bar. A server that does not require the toast pack shows
+  it on the action bar. Errors and the list of failed files stay in the chat.
+- `toast` in the new `config.yml` (default `true`) turns it off: the chat messages, the title and the action bar are used as before.
+
 ## 2.4.0 (2026-12-02)
 
 ### ✨ Features
