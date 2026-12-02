@@ -1,0 +1,4 @@
+# Show the result of /addons reload and /addons manage as a toast in the top right corner of the screen [bool]
+# A toast needs the toast resource pack that the server requires (force_resources: true), otherwise the action bar is used.
+# false: the chat messages, the title and the action bar as before
+toast: true

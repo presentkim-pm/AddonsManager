@@ -63,6 +63,11 @@ final class AddonsCommand{
     public const MANAGE = "manage";
     public const HELP = "help";
 
+    private const ICON_RELOAD = "textures/items/book_enchanted";
+    private const ICON_FAILED = "textures/items/book_written";
+    private const ICON_MANAGE = "textures/items/book_writable";
+    private const ICON_NOTICE = "textures/items/book_normal";
+
     private function __construct(
         private readonly Main $plugin,
         private readonly AddonsManager $addonsManager
@@ -241,21 +246,38 @@ final class AddonsCommand{
 
     private function reload(CommandSender $sender) : bool{
         $failed = $this->addonsManager->reload();
-        $sender->sendMessage($this->translate($sender, "addons.reload.success", [count($this->addonsManager->getAllAddons())]));
-        if(count($failed) > 0){
-            $sender->sendMessage($this->translate($sender, "addons.reload.failed", [count($failed), implode(", ", $failed)]));
+        $loaded = count($this->addonsManager->getAllAddons());
+        if($sender instanceof Player && $this->plugin->isToastEnabled()){
+            // The toast tells the result and that the connected players must rejoin, the failed files stay in the chat
+            $this->plugin->sendToast(
+                $sender,
+                "addons.reload.toast.title",
+                count($failed) > 0 ? "addons.reload.toast.failed" : "addons.reload.toast.success",
+                [$loaded, count($failed)],
+                count($failed) > 0 ? self::ICON_FAILED : self::ICON_RELOAD
+            );
+            if(count($failed) > 0){
+                $sender->sendMessage($this->translate($sender, "addons.reload.failed", [count($failed), implode(", ", $failed)]));
+            }
+        }else{
+            $sender->sendMessage($this->translate($sender, "addons.reload.success", [$loaded]));
+            if(count($failed) > 0){
+                $sender->sendMessage($this->translate($sender, "addons.reload.failed", [count($failed), implode(", ", $failed)]));
+            }
         }
         if($sender instanceof Player){
             (count($failed) > 0 ? FeedbackSounds::error() : FeedbackSounds::success())->send($sender);
         }
 
-        $this->notifyRejoin($sender, "addons.reload.notice.title", "addons.reload.notice.subtitle", "addons.reload.notice.actionbar");
+        $this->notifyRejoin($sender, "reload");
         return true;
     }
 
     /** Tells the sender and the players that manage the add-ons that the connected players must rejoin */
-    private function notifyRejoin(CommandSender $sender, string $titleKey, string $subtitleKey, string $actionBarKey) : void{
-        if(count($this->plugin->getServer()->getOnlinePlayers()) > 0){
+    private function notifyRejoin(CommandSender $sender, string $noticeKey) : void{
+        $toast = $this->plugin->isToastEnabled();
+        // A player sender is told by the toast of the result
+        if(count($this->plugin->getServer()->getOnlinePlayers()) > 0 && !($toast && $sender instanceof Player)){
             $sender->sendMessage($this->translate($sender, "addons.reload.rejoin"));
         }
 
@@ -264,14 +286,26 @@ final class AddonsCommand{
             if(!$player->hasPermission(self::PERMISSION)){
                 continue;
             }
+            if($toast){
+                if($player !== $sender){
+                    $this->plugin->sendToast(
+                        $player,
+                        "addons.$noticeKey.notice.toast.title",
+                        "addons.$noticeKey.notice.toast.body",
+                        [],
+                        self::ICON_NOTICE
+                    );
+                }
+                continue;
+            }
             $player->sendTitle(
-                $this->translate($player, $titleKey),
-                $this->translate($player, $subtitleKey),
+                $this->translate($player, "addons.$noticeKey.notice.title"),
+                $this->translate($player, "addons.$noticeKey.notice.subtitle"),
                 10,
                 80,
                 20
             );
-            $player->sendActionBarMessage($this->translate($player, $actionBarKey));
+            $player->sendActionBarMessage($this->translate($player, "addons.$noticeKey.notice.actionbar"));
         }
     }
 
@@ -343,13 +377,23 @@ final class AddonsCommand{
             return;
         }
 
-        $player->sendMessage($this->translate($player, "addons.manage.success", [$enabledCount, $disabledCount]));
+        if($this->plugin->isToastEnabled()){
+            $this->plugin->sendToast(
+                $player,
+                "addons.manage.toast.title",
+                "addons.manage.toast.body",
+                [$enabledCount, $disabledCount],
+                self::ICON_MANAGE
+            );
+        }else{
+            $player->sendMessage($this->translate($player, "addons.manage.success", [$enabledCount, $disabledCount]));
+        }
         (match(true){
             $disabledCount === 0 => FeedbackSounds::toggleOn(),
             $enabledCount === 0 => FeedbackSounds::toggleOff(),
             default => FeedbackSounds::success()
         })->send($player);
-        $this->notifyRejoin($player, "addons.manage.notice.title", "addons.manage.notice.subtitle", "addons.manage.notice.actionbar");
+        $this->notifyRejoin($player, "manage");
     }
 
     private function typeName(CommandSender $sender, Addons $addons) : string{

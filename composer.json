@@ -11,7 +11,8 @@
     "presentkim/libmultilingual": "^2.1",
     "presentkim/play-sound-utils": "^4.2",
     "presentkim/remove-plugin-data-folder": "^2.0",
-    "presentkim/resourcepack-register": "^2.2"
+    "presentkim/resourcepack-register": "^2.2",
+    "presentkim/toast-utils": "^1.0"
   },
   "require-dev": {
     "axolotl-pm/pocketmine-mp": "^5.51",

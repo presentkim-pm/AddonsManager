@@ -33,6 +33,8 @@ use kim\present\register\resourcepack\ResourcePackRegister;
 use kim\present\removeplugindatafolder\PluginDataFolderEraser;
 use kim\present\utils\playsound\FeedbackPreferences;
 use kim\present\utils\playsound\FirstUseHints;
+use kim\present\utils\toast\Toast;
+use kim\present\utils\toast\ToastUtils;
 use pocketmine\player\Player;
 use pocketmine\plugin\PluginBase;
 use pocketmine\resourcepacks\ResourcePackException;
@@ -56,6 +58,9 @@ final class Main extends PluginBase{
 
     private AddonsManager $addonsManager;
 
+    /** Whether the results are shown as toasts (the `toast` key of the config) */
+    private bool $toast = false;
+
     protected function onLoad() : void{
         $this->addonsManager = AddonsManager::getInstance();
         PluginDataFolderEraser::erase($this);
@@ -63,6 +68,11 @@ final class Main extends PluginBase{
 
     protected function onEnable() : void{
         PluginDataFolderEraser::erase($this);
+        $this->saveDefaultConfig();
+        $this->toast = $this->getConfig()->get("toast", true) === true;
+        if($this->toast){
+            ToastUtils::register($this);
+        }
         // Resource packs go to the server's resource pack stack, behavior packs and experiments to resourcepack-register,
         // which also removes them again when this plugin is disabled
         $this->addonsManager->attach($this);
@@ -71,6 +81,25 @@ final class Main extends PluginBase{
         CompletionRegistry::getInstance()->activate($this);
         $this->getServer()->getCommandMap()->register($this->getName(), AddonsCommand::create($this, $this->addonsManager));
         FeedbackPreferences::registerCommand($this);
+    }
+
+    /** Whether the results of the command are shown as toasts, which fall back to the action bar for the players without the pack */
+    public function isToastEnabled() : bool{
+        return $this->toast;
+    }
+
+    /**
+     * Shows a toast with the translated title and body
+     *
+     * @param list<int|string> $bodyArgs
+     */
+    public function sendToast(Player $player, string $titleKey, string $bodyKey, array $bodyArgs, string $icon) : void{
+        Toast::send(
+            $player,
+            $this->translate($titleKey, [], $player),
+            $this->translate($bodyKey, $bodyArgs, $player),
+            $icon
+        );
     }
 
     /** Sends the UI pack to the players, which is not required: without it the forms are plain button lists */
