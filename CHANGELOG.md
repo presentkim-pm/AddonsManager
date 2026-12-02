@@ -1,5 +1,25 @@
 # Changelog
 
+## 2.4.0 (2026-12-02)
+
+### ✨ Features
+- `/addons manage` turns several add-ons of the `addons/` folder on or off at once with a form of checkboxes (a `multiselect`
+  row of the custom form, Bedrock client 1.26.50 or later). An add-on that is off stays loaded but is not sent to the players
+  that join from now on, and it stays off after `/addons reload` and a restart (`plugin_data/AddonsManager/disabled.json`).
+  `AddonsManager::getFolderAddons()`, `isDisabled()` and `setFolderAddonsEnabled()` do the same from code.
+- `/addons list` is drawn as a grid of cards with an icon for the type of each add-on, with the bundled resource pack
+  (`resources/pack`, not required). The pack wraps the vanilla `long_form` (it is not redefined) and only reacts to a long,
+  invisible marker at the start of the title, so other form packs keep working and a client without the pack sees the
+  ordinary button list. The add-ons that are off are listed too.
+- `/addons help` lists the subcommands with their usage and description, and the Korean messages for the syntax error and
+  the help are included ([libcommand](https://github.com/presentkim-pm/libcommand) 3.2).
+- `/feedbacksound [on|off|volume <0~1>]` lets each player turn the feedback sounds off or lower them
+  ([play-sound-utils](https://github.com/presentkim-pm/play-sound-utils) 4.2).
+- The first time a player opens the add-on list, an action bar hint tells about `/addons manage` (shown once per player).
+
+### 🔄 Changes
+- Requires libcommand `^3.2`, play-sound-utils `^4.2` and closure-form-utils `^2.1`.
+
 ## 2.3.0 (2026-12-02)
 
 ### ✨ Features
