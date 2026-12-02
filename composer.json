@@ -6,10 +6,10 @@
   "require": {
     "php": "^8.4",
     "ext-zip": "*",
-    "presentkim/closure-form-utils": "^2.0",
-    "presentkim/libcommand": "^3.1",
+    "presentkim/closure-form-utils": "^2.1",
+    "presentkim/libcommand": "^3.2",
     "presentkim/libmultilingual": "^2.1",
-    "presentkim/play-sound-utils": "^4.1",
+    "presentkim/play-sound-utils": "^4.2",
     "presentkim/remove-plugin-data-folder": "^2.0",
     "presentkim/resourcepack-register": "^2.2"
   },

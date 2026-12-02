@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "98e0f56bf284c6aa63a0ffa9c5a781dc",
+    "content-hash": "548c80526ae6d259c91bf71cdde224e2",
     "packages": [
         {
             "name": "adhocore/json-comment",
@@ -922,16 +922,16 @@
         },
         {
             "name": "presentkim/closure-form-utils",
-            "version": "2.0.0",
+            "version": "2.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/presentkim-pm/closure-form-utils.git",
-                "reference": "b7d2285d93fb4e29aeeec5eaedcb123d95f25ce4"
+                "reference": "5660a6989b9779a3ed37239738e4f1c309903fb5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/presentkim-pm/closure-form-utils/zipball/b7d2285d93fb4e29aeeec5eaedcb123d95f25ce4",
-                "reference": "b7d2285d93fb4e29aeeec5eaedcb123d95f25ce4",
+                "url": "https://api.github.com/repos/presentkim-pm/closure-form-utils/zipball/5660a6989b9779a3ed37239738e4f1c309903fb5",
+                "reference": "5660a6989b9779a3ed37239738e4f1c309903fb5",
                 "shasum": ""
             },
             "require": {
@@ -955,9 +955,9 @@
             "description": "Closure based form classes for axolotl-pm/PocketMine-MP",
             "support": {
                 "issues": "https://github.com/presentkim-pm/closure-form-utils/issues",
-                "source": "https://github.com/presentkim-pm/closure-form-utils/tree/2.0.0"
+                "source": "https://github.com/presentkim-pm/closure-form-utils/tree/2.1.0"
             },
-            "time": "2026-11-27T03:56:32+00:00"
+            "time": "2026-12-02T02:44:00+00:00"
         },
         {
             "name": "presentkim/kor-string-formatter",
@@ -999,16 +999,16 @@
         },
         {
             "name": "presentkim/libcommand",
-            "version": "3.1.0",
+            "version": "3.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/presentkim-pm/libcommand.git",
-                "reference": "7546a760d480bc764bd5aa367a17b2c0c9eb0ef8"
+                "reference": "49b841c64d61eb0601624ae25c7ad9fe80c4f2fa"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/presentkim-pm/libcommand/zipball/7546a760d480bc764bd5aa367a17b2c0c9eb0ef8",
-                "reference": "7546a760d480bc764bd5aa367a17b2c0c9eb0ef8",
+                "url": "https://api.github.com/repos/presentkim-pm/libcommand/zipball/49b841c64d61eb0601624ae25c7ad9fe80c4f2fa",
+                "reference": "49b841c64d61eb0601624ae25c7ad9fe80c4f2fa",
                 "shasum": ""
             },
             "require": {
@@ -1017,6 +1017,9 @@
             },
             "require-dev": {
                 "axolotl-pm/pocketmine-mp": "^5.51",
+                "phpstan/phpstan": "^2.3",
+                "phpstan/phpstan-phpunit": "^2.0",
+                "phpstan/phpstan-strict-rules": "^2.0",
                 "phpunit/phpunit": "^12.0"
             },
             "type": "library",
@@ -1032,9 +1035,9 @@
             "description": "Command library for PocketMine-MP: typed parameters, overloads, subcommands and client-side autocompletion",
             "support": {
                 "issues": "https://github.com/presentkim-pm/libcommand/issues",
-                "source": "https://github.com/presentkim-pm/libcommand/tree/3.1.0"
+                "source": "https://github.com/presentkim-pm/libcommand/tree/3.2.0"
             },
-            "time": "2026-12-01T21:01:28+00:00"
+            "time": "2026-12-02T02:53:32+00:00"
         },
         {
             "name": "presentkim/libmultilingual",
@@ -1079,16 +1082,16 @@
         },
         {
             "name": "presentkim/play-sound-utils",
-            "version": "4.1.0",
+            "version": "4.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/presentkim-pm/play-sound-utils.git",
-                "reference": "66d7406e770d093d6ba6bbf45c74b7d0656cfd5c"
+                "reference": "7dceceddc4c22a562666590a484e0abebede6ea0"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/presentkim-pm/play-sound-utils/zipball/66d7406e770d093d6ba6bbf45c74b7d0656cfd5c",
-                "reference": "66d7406e770d093d6ba6bbf45c74b7d0656cfd5c",
+                "url": "https://api.github.com/repos/presentkim-pm/play-sound-utils/zipball/7dceceddc4c22a562666590a484e0abebede6ea0",
+                "reference": "7dceceddc4c22a562666590a484e0abebede6ea0",
                 "shasum": ""
             },
             "require": {
@@ -1097,6 +1100,9 @@
             },
             "require-dev": {
                 "axolotl-pm/pocketmine-mp": "^5.51",
+                "phpstan/phpstan": "^2.3",
+                "phpstan/phpstan-phpunit": "^2.1",
+                "phpstan/phpstan-strict-rules": "^2.1",
                 "phpunit/phpunit": "^12.0"
             },
             "bin": [
@@ -1115,9 +1121,9 @@
             "description": "Play any vanilla or custom sound to players in one line for axolotl-pm/PocketMine-MP",
             "support": {
                 "issues": "https://github.com/presentkim-pm/play-sound-utils/issues",
-                "source": "https://github.com/presentkim-pm/play-sound-utils/tree/4.1.0"
+                "source": "https://github.com/presentkim-pm/play-sound-utils/tree/4.2.0"
             },
-            "time": "2026-12-01T20:55:01+00:00"
+            "time": "2026-12-02T02:56:50+00:00"
         },
         {
             "name": "presentkim/remove-plugin-data-folder",
