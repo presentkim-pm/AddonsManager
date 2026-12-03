@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "df2bd1bcaded3584af61850b95d575f7",
+    "content-hash": "01363f6cb7c564972e5d84e0cb67e480",
     "packages": [
         {
             "name": "adhocore/json-comment",
@@ -2157,6 +2157,50 @@
                 }
             ],
             "time": "2026-11-19T12:16:09+00:00"
+        },
+        {
+            "name": "presentkim/pmmp-test-utils",
+            "version": "1.0.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/presentkim-pm/pmmp-test-utils.git",
+                "reference": "492fce2aad1ffd05a7f1198407c6b56b7b737b36"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/presentkim-pm/pmmp-test-utils/zipball/492fce2aad1ffd05a7f1198407c6b56b7b737b36",
+                "reference": "492fce2aad1ffd05a7f1198407c6b56b7b737b36",
+                "shasum": ""
+            },
+            "require": {
+                "axolotl-pm/pocketmine-mp": "^5.51",
+                "php": "^8.4",
+                "phpunit/phpunit": "^12.0"
+            },
+            "require-dev": {
+                "phpstan/phpstan": "^2.1"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "kim\\present\\utils\\pmmptest\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "PHPUnit helpers for axolotl-pm/PocketMine-MP plugins and libraries: native extension polyfills, a fake player, packet and class load test cases",
+            "keywords": [
+                "phpunit",
+                "pocketmine",
+                "testing"
+            ],
+            "support": {
+                "issues": "https://github.com/presentkim-pm/pmmp-test-utils/issues",
+                "source": "https://github.com/presentkim-pm/pmmp-test-utils/tree/1.0.0"
+            },
+            "time": "2026-12-03T02:53:38+00:00"
         },
         {
             "name": "sebastian/cli-parser",
