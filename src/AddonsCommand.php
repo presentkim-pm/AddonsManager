@@ -34,6 +34,7 @@ use kim\present\utils\closureform\BaseSelectForm;
 use kim\present\utils\playsound\FeedbackSounds;
 use pocketmine\command\CommandSender;
 use pocketmine\network\mcpe\protocol\types\resourcepacks\ResourcePackType;
+use pocketmine\permission\PermissionManager;
 use pocketmine\player\Player;
 use ref\api\addonsmanager\addons\Addons;
 use ref\api\addonsmanager\form\IconSelectForm;
@@ -93,6 +94,12 @@ final class AddonsCommand{
         );
         // Keeps the permission of the plugin (declared in plugin.yml) instead of `addons.cmd`
         $command->setPermission(self::PERMISSION);
+        // PocketMine no longer reads `children` from plugin.yml: whoever has the permission of the command can use every
+        // sub command, so the sub command permissions are added as its children here
+        $parent = PermissionManager::getInstance()->getPermission(self::PERMISSION);
+        foreach(["list", "reload"] as $child){
+            $parent?->addChild(self::PERMISSION . "." . $child, true);
+        }
 
         $command->addOverload((new NamedOverload($command, self::LIST))->setHandler($self->list(...)));
         $command->addOverload((new NamedOverload($command, self::RELOAD))->setHandler($self->reload(...)));

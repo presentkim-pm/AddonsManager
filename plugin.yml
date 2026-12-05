@@ -10,9 +10,6 @@ permissions:
   addonsmanager.command:
     description: Allows to use the /addons command (list and reload the add-ons)
     default: op
-    children:
-      addonsmanager.command.list: true
-      addonsmanager.command.reload: true
   addonsmanager.command.list:
     description: Allows to list the loaded add-ons
     default: op

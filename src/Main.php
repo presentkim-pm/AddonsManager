@@ -71,7 +71,12 @@ final class Main extends PluginBase{
         $this->saveDefaultConfig();
         $this->toast = $this->getConfig()->get("toast", true) === true;
         if($this->toast){
-            ToastUtils::register($this);
+            try{
+                ToastUtils::register($this);
+            }catch(ResourcePackException $e){
+                // The phar was built without the pack of toast-utils: the results are shown on the action bar instead
+                $this->getLogger()->warning("Could not register the toast resource pack, toasts fall back to the action bar: " . $e->getMessage());
+            }
         }
         // Resource packs go to the server's resource pack stack, behavior packs and experiments to resourcepack-register,
         // which also removes them again when this plugin is disabled
