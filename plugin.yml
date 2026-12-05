@@ -1,7 +1,7 @@
 ---
 name: AddonsManager
 main: ref\api\addonsmanager\Main
-version: 2.5.0
+version: 2.5.1
 src-namespace-prefix: ref\api\addonsmanager
 api: [ 5.51.0 ]
 authors: [ ref-team, PresentKim ]
